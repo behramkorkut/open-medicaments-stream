@@ -127,23 +127,46 @@ def test_l_encodeur_n_est_plus_appele_apres_la_premiere_ecriture(
     assert_egal_a_la_reconstruction(index_avant, tmp_path, "ordre")
 
 
+def tailles(trace: Sequence[tuple[str, int]]) -> dict[str, list[int]]:
+    par_genre: dict[str, list[int]] = {}
+    for genre, taille in trace:
+        par_genre.setdefault(genre, []).append(taille)
+    return par_genre
+
+
 @pytest.mark.usefixtures("bornes")
 def test_les_appels_et_les_requetes_sont_bornes(
     index_avant: QdrantSimule,  # noqa: F811
     tmp_path: Path,
     trace: list[tuple[str, int]],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Les bornes tiennent, et c'est bien le découpage qui les tient : sans lui (le témoin), un
+    seul lot de CIS écrirait, et retirerait, plus de points que la borne.
+
+    Un lot de CIS du test ne retire jamais plus de 2 points : avec la borne commune (3), les
+    retraits ne seraient pas éprouvés. Ici, un point par requête."""
+    borne = 1
+    frags = maj_tranche(tmp_path)
+    temoin = index_neuf(tmp_path / "temoin")
     trace.clear()
-    bilan = maj(index_avant, tmp_path / "travail", maj_tranche(tmp_path), EncodeurTrace(trace))
-    tailles: dict[str, list[int]] = {}
-    for genre, taille in trace:
-        tailles.setdefault(genre, []).append(taille)
-    assert max(tailles["encoder"]) <= BORNES["LOT_TEXTES"]
-    assert max(tailles["ecrire"]) <= BORNES["LOT_POINTS"]
-    assert max(tailles["retirer"]) <= BORNES["LOT_POINTS"]
-    # Le lot de test dépasse chaque borne : la mise à jour l'a bien découpé.
-    assert bilan.ajoutes + bilan.remplaces > BORNES["LOT_POINTS"]
-    assert bilan.retires > BORNES["LOT_POINTS"] or len(tailles["retirer"]) > 1
+    with monkeypatch.context() as sans_decoupage:
+        sans_decoupage.setattr(construction, "LOT_POINTS", 10_000)
+        maj(temoin, tmp_path / "temoin" / "travail", frags, EncodeurTrace(trace))
+    entiers = tailles(trace)
+    assert max(entiers["ecrire"]) > borne, entiers
+    assert max(entiers["retirer"]) > borne, entiers
+
+    trace.clear()
+    monkeypatch.setattr(construction, "LOT_POINTS", borne)
+    bilan = maj(index_avant, tmp_path / "travail", frags, EncodeurTrace(trace))
+    bornes_ = tailles(trace)
+    assert max(bornes_["encoder"]) <= BORNES["LOT_TEXTES"]
+    assert max(bornes_["ecrire"]) <= borne
+    assert max(bornes_["retirer"]) <= borne
+    assert sum(bornes_["ecrire"]) == sum(entiers["ecrire"]) == bilan.ajoutes + bilan.remplaces
+    assert sum(bornes_["retirer"]) == sum(entiers["retirer"]) == bilan.retires
+    assert bilan.encodes > BORNES["LOT_TEXTES"]
     assert bilan.cis_touches > BORNES["LOT_CIS"]
     assert_egal_a_la_reconstruction(index_avant, tmp_path, "bornes")
 

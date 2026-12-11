@@ -9,7 +9,7 @@
 et 28 vérifications, celle de la mise en service comprise. Cinq passages ont échoué, tous le 20/11 ; les autres sont complets.
 
 - **Première observation, jusqu'au 24/11 à 14:31:48 UTC** (`f35d797`, puis `b855b19`) : 212 passages
-  et 10 vérifications.
+  et 11 vérifications, dont celle de la mise en service et celle d'après le dépôt du 24/11 (14:25:24).
   - Le redémarrage du 16/11 est rattrapé sans geste.
   - Le 20/11, le lot de la semaine (5 200 CIS) fait tuer l'étape `index` cinq fois, à 512 Mio. Le
     sixième passage finit seul (`incident-index-20-11.md`). Le palier 4 borne les lots.
@@ -145,8 +145,8 @@ Lu le 19/11 vers 22:00 UTC (`passages.jsonl` et `chaine etat --format json`, par
 
 - **99 passages horaires**, tous complets, en code 0. Aucun signalement, aucun processus tué
   (`morts_par_memoire` 0 partout).
-- **5 vérifications** à 03:40, du 16/11 au 19/11, plus celle de la mise en service (18:47 le
-  15/11) : toutes complètes, en code 0, de 239,8 à 280,3 s.
+- **5 vérifications** : celle de la mise en service (18:47 le 15/11) et les quatre de 03:40, du
+  16/11 au 19/11. Toutes complètes, en code 0, de 239,8 à 280,3 s.
 - Un passage dure de 24,8 à 40,8 s. Le plus long porte trois archives (18/11 00:17).
 - L'étape `index` monte de 377 à 432 Mio, sous le seuil de 450. Le groupe touche 512 Mo à
   chaque passage, par le cache.

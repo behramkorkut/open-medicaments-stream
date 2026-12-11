@@ -309,10 +309,10 @@ sudo wc -l /home/pharmaflux/pharmaflux-data/manifeste/collecte.jsonl; sudo sha25
 Attendu : la même empreinte qu'avant la copie, ou seulement des lignes en
 plus si un passage de `:17` est tombé entre les deux.
 
-Le Mac reste le seul à écrire les pages d'avis et leur manifeste. Avant
-toute nouvelle collecte de la HAS sur le Mac, `rapatrier.sh` doit exclure
-ces deux chemins (palier 3) : sinon la copie du VPS, plus ancienne,
-reviendrait écraser le manifeste du Mac.
+Le Mac reste le seul à écrire les pages d'avis et leur manifeste.
+`rapatrier.sh` exclut donc `bronze/has/` et `manifeste/has-pages.jsonl` :
+sans cela, après une nouvelle collecte de la HAS sur le Mac, la copie du
+VPS, plus ancienne, reviendrait écraser le manifeste du Mac.
 
 ## Étape 4. Le code de la chaîne, puis l'unité de remplissage
 

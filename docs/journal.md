@@ -957,3 +957,18 @@ installé par beko le 15/11. Le premier passage horaire part à 19:17 UTC.
   `CIS_InfoImportantes` servi vide 23 fois. Les pics additionnés font 1 662,5 Mio, sous 2 Go.
 - **Le détail** : `observation.md`, `incident-index-20-11.md`, `palier-4.md` et
   `pic-index-09-12.md`, dans `docs/rapports/mission-10/`.
+
+**Mission 10, les suites de la relecture 1** (11/12).
+
+- **La copie des pages d'avis de la HAS sur le VPS**, oubliée ici : beko l'a faite le 14/11, avant
+  23:26 UTC. C'est la seule écriture dans l'archive du VPS qui ne vienne pas de la collecte.
+  - 724 fichiers ; `has-pages.jsonl` a la même empreinte des deux côtés (`29ae4073…`).
+  - La preuve : `rsync -rnci` ne liste aucun fichier. `collecte.jsonl` n'a pas changé (6 152 lignes).
+- **Un compte corrigé** : au 19/11, la chaîne avait fait **5** vérifications, et non 6 comme l'écrit
+  l'entrée « la chaîne en service ». Sur toute l'observation : 11, puis 17, soit 28.
+- **`rapatrier.sh`** ne ramène plus les avis de la HAS, dont le Mac est l'original, et affiche le
+  retard de la copie (addendum 1, question 24). Testé sans réseau, pas encore lancé vers le VPS.
+- **Le test des retraits bornés** ne pouvait pas échouer : aucun lot du test ne dépassait la borne. Il
+  compare maintenant à un témoin sans découpage.
+- **Reporté à la mission 11** : un arrêt pendant la conclusion d'un passage perd sa ligne au journal.
+- **Le détail** : `docs/rapports/mission-10/reponse-relecture-1.md`.

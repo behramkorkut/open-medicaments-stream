@@ -18,7 +18,7 @@ Fichiers de ce dossier :
 |---|---|
 | `pharmaflux-collecte.service` | un passage (`pharmaflux collecte`), unité `oneshot` durcie |
 | `pharmaflux-collecte.timer` | le déclenche à `*:17:00`, `Persistent=true` |
-| `rapatrier.sh` | Mac ← VPS, hôte en paramètre, `rsync -a` sans `--delete` |
+| `rapatrier.sh` | Mac ← VPS, hôte en paramètre, `rsync -a` sans `--delete` ; tout sauf les avis de la HAS ; affiche le retard de la copie |
 
 Toutes les commandes ci-dessous sont exécutées **par beko** (le codeur ne
 touche ni à la collecte ni à son compte), depuis son propre compte SSH, **sans jamais changer de
@@ -258,6 +258,24 @@ sens. Un transfert coupé laisse son morceau dans un dossier
 ne contient pas d'archive tronquée, et le passage suivant reprend le
 morceau. Si l'archive distante n'est pas au chemin par défaut :
 `PHARMAFLUX_VPS_DATA=/autre/chemin sh infra/planification/rapatrier.sh <hote>`.
+
+**Un seul écrivain par famille** : le VPS pour la BDPM et Open Medic, le Mac
+pour les avis de la HAS. Le script ne rapatrie donc jamais `bronze/has/` ni
+`manifeste/has-pages.jsonl` : ils sont sur le VPS en copie
+(`infra/vps/README.md`, étape 3), et cette copie, plus ancienne après une
+nouvelle collecte sur le Mac, écraserait l'original.
+
+**Le retard** s'affiche avant et après la copie, par le dernier passage de la
+collecte connu de chaque côté :
+
+```
+dernier passage, avant la copie : copie 2026-12-04 20:17:00 UTC ; VPS 2026-12-11 20:17:02 UTC
+```
+
+Une date `introuvable` (première copie, manifeste illisible, VPS muet)
+n'arrête pas le script. Avec `--simuler`, rien n'est écrit, pas même le
+dossier de la copie, et la ligne ne s'affiche qu'une fois. Lire la date du
+VPS ouvre une connexion SSH de plus, avant puis après la copie.
 
 ## 9. Désinstaller
 

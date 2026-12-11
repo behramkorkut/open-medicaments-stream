@@ -102,7 +102,9 @@ source ; tout le reste est dérivé et se rebâtit.
   - Un changement de format demande un geste écrit, et non une reprise silencieuse.
   - Rien de dérivé n'est sauvegardé : après une perte, on rebâtit en 4 h environ.
 - **Le Mac est au repos.** Plus de conteneur ni de tâche planifiée : il ne garde que le
-  développement, les tests et la copie de l'archive (`rapatrier.sh`, chaque semaine).
+  développement, les tests et la copie de l'archive (`rapatrier.sh`, chaque semaine). Un seul
+  écrivain par famille : le VPS pour la BDPM et Open Medic, le Mac pour les avis de la HAS, que
+  `rapatrier.sh` ne ramène donc jamais.
 - **À surveiller.**
   - Le résident des fragments : il suit la taille du silver, sans dériver pendant l'observation.
   - La place libre du disque.
@@ -116,12 +118,16 @@ source ; tout le reste est dérivé et se rebâtit.
       dans un même appel à l'encodeur, la chaîne se bloque à cet appel jusqu'à un geste.
     - La suite est à la mission 11. Un second passage au-dessus de 450 Mio avant la fusion
       rouvrirait la décision.
+  - **Un arrêt pendant la conclusion d'un passage** (SIGTERM après la dernière étape, pendant que
+    la chaîne interroge Qdrant) perd la ligne de ce passage au journal ; ce que les étapes ont
+    écrit reste. La fenêtre est courte. Le correctif est reporté à la mission 11, pour ne pas
+    changer le code observé.
   - L'âge de la dernière vérification.
   - Un passage à vide qui dépasserait la minute : il faudrait un court-circuit quand le silver
     n'a rien reçu.
 - **Un écart connu.** Les variables `MONITOR_*` n'arrivent pas au passage : systemd voit deux
   déclencheurs, la même collecte par `OnSuccess=` et par `OnFailure=`. Le champ `declencheur`
-  est donc vide. Il n'est qu'informatif, et le correctif est proposé après l'observation.
+  est donc vide. Il n'est qu'informatif, et le correctif est reporté à la mission 11.
 
 ## Options écartées
 
