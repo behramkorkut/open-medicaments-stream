@@ -74,12 +74,17 @@ seule, au fil de la collecte : chaque passage horaire lance les événements, le
 bus, le silver et la mise à jour de l'index, une commande à la fois, sous un
 compte sans droits, dans des unités systemd durcies. Elle se vérifie chaque nuit
 et se lit en une commande (`pharmaflux chaine etat`).
-- **L'observation**, du 15 au 19/11 : 99 passages horaires, tous complets, et un
-  redémarrage du VPS rattrapé sans geste.
-- **Les fichiers servis vides** par la BDPM ont été écartés quatre fois, sans
-  faire échouer la chaîne.
-- **Le délai**, de l'archive à l'index, est de 63 s en médiane. La cible du PRD
-  est 60 s (ADR 0014).
+- **L'observation**, du 15/11 au 11/12 : 627 passages horaires, tous complets sauf
+  cinq, et deux redémarrages du VPS rattrapés sans geste.
+- **L'incident du 20/11** : le lot de la semaine a fait tuer la mise à jour de
+  l'index cinq fois, au plafond de 512 Mo. Les lots sont bornés depuis, et un lot
+  de 1 478 médicaments est passé en une fois le 01/12.
+- **Ce qui reste à surveiller** : un pic de mémoire isolé le 09/12, à 13 Mo du
+  plafond, dont la cause n'est pas trouvée.
+- **Les fichiers servis vides** par la BDPM ont été écartés 23 fois, sans faire
+  échouer la chaîne.
+- **Le délai**, de l'archive à l'index, est de 60,5 s en médiane, et de 5 h le jour
+  de l'incident. La cible du PRD est 60 s (ADR 0014).
 
 Ce qui tourne où :
 
@@ -89,7 +94,7 @@ VPS-1 (2 cœurs, 3,8 Go ; partagé avec la pré-production d'Alamel)
 │   └── pharmaflux-collecte       compte pharmaflux : la BDPM → l'archive (bronze, manifeste)
 │       └── OnSuccess / OnFailure
 │           └── pharmaflux-chaine compte pharmaflux-chaine, 512 Mo, une commande à la fois :
-│                                 evenements → publier → silver → index mettre-a-jour
+│                                 evenements → schemas → publier → silver → index mettre-a-jour
 ├── pharmaflux-verification.timer chaque jour à 03:40 UTC : bus, silver, index
 └── pharmaflux-conteneurs         Redpanda (1 Go) et Qdrant (512 Mo), sur 127.0.0.1
 

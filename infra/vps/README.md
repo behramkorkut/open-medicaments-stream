@@ -73,8 +73,9 @@ groupe ; ce qui se mesure contre les 2 Go, c'est le résident réel (étape 8).
 ## Ce qui ne se fait jamais sur ce VPS
 
 - **Aucun nettoyage de Docker** : ni `docker system prune`, ni `container
-  prune`, ni `volume prune`. Les conteneurs d'Alamel y sont **arrêtés** :
-  c'est exactement ce qu'un nettoyage efface.
+  prune`, ni `volume prune`. Le démon Docker est **partagé avec Alamel** : un
+  nettoyage effacerait ses conteneurs arrêtés (`alamel-minio-init`), ses
+  images et ses volumes inutilisés.
 - **Aucune commande `docker compose` sans `-p pharmaflux`** et sans les
   deux fichiers de `/etc/pharmaflux/compose/`. Hors de `compose`, seulement
   les lectures écrites ici (`image ls`, `ps`, `stats`, `inspect`) et, à la
@@ -704,7 +705,15 @@ d'une mission ») : `/srv/pharmaflux/code` passe à root, la chaîne continue.
 
 Le geste reste `git archive` (addendum 1, question 19), mais il ne passe pas
 par root : `uv sync` construit le projet et peut lancer du code téléchargé.
-Le dépôt se fait donc par le compte du codeur, rouvert le temps du dépôt :
+Le dépôt se fait donc par le compte du codeur, rouvert le temps du dépôt, à
+trois conditions :
+- **le dépôt est un geste de beko**, depuis son Mac : aucune session
+  d'agent n'est nécessaire ;
+- **la liste polkit reste vide** pendant la réouverture : la vérification
+  d'après le dépôt est lancée par beko (`sudo systemctl start`) ;
+- **le compte se referme le jour même**, que le dépôt ait réussi ou non.
+
+Dans l'ordre :
 
 1. rouvrir le compte avec une clé neuve : « Pour rouvrir le compte », puis
    les étapes 11 à 13 de `infra/agents/vps/README.md` ;
@@ -749,10 +758,12 @@ touchés.
    pgrep -fl 'pharmaflux|redpanda|qdrant'
    ```
 
-   Attendu : aucune ligne pour chacune. Si `pgrep` montre une session de
-   Claude Code ouverte dans le dépôt, ce n'est pas un processus de
-   Pharmaflux : seuls `pharmaflux`, `redpanda` ou `qdrant` en tête de
-   commande comptent.
+   Attendu : aucune ligne pour chacune. Une session de Claude Code ouverte
+   sur le dépôt sort aussi, parce que sa ligne de commande porte
+   `--add-dir=…/pharmaflux` : une ligne de cette sorte ne compte pas. Un
+   interprète qui lance `…/bin/pharmaflux`, ou `redpanda`, ou `qdrant`,
+   compte. `-f` est nécessaire : sur macOS, un script lancé par son shebang
+   porte le nom de l'interprète (`python`), et `pgrep -l` ne le verrait pas.
 3. **Ce qui reste** : les volumes `pharmaflux-redpanda` et
    `pharmaflux-qdrant`, que `docker volume ls --filter name=pharmaflux`
    montre. On garde aussi :

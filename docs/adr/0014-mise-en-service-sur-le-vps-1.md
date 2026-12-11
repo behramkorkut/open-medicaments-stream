@@ -19,8 +19,8 @@ Les contraintes de départ :
 Ce qui a été mesuré sur le VPS (`docs/rapports/mission-10/`) :
 - **le premier remplissage** (14-15/11) : 3 h 51 min, dont 3 h 41 min pour encoder 75 605
   fragments à 5,7 fragments/s ;
-- **l'observation**, à partir du 15/11 : 99 passages horaires et 6 vérifications, tous complets,
-  sans processus tué.
+- **l'observation**, du 15/11 au 11/12 : 627 passages horaires et 28 vérifications, tous complets
+  sauf cinq passages du 20/11, dont l'étape `index` a été tuée par le plafond de mémoire.
 
 ## Décision
 
@@ -63,26 +63,36 @@ source ; tout le reste est dérivé et se rebâtit.
   coupe pas l'unité.
 - `CPUQuota=100%` pour le passage et la vérification, 150 % pour le remplissage, et
   `CPUWeight=20`.
-- Un score d'exposition de 1,1 à 1,2 pour chaque unité installée. `MemoryDenyWriteExecute` est retiré,
+- Un score d'exposition de 1,1 hors ligne et de 1,2 une fois installées, pour les trois unités
+  de la chaîne (la collecte est à 1,3). `MemoryDenyWriteExecute` est retiré,
   parce que le Python d'uv n'a pas d'en-tête `GNU_STACK`.
 
 ## Conséquences
 
 - **La BDPM va seule jusqu'à l'index.**
-  - Les quatre premiers passages porteurs d'événements ont un délai médian de 63 s, et 115 s
-    au plus.
-  - Les fichiers servis vides sont écartés sans faire échouer la chaîne : quatre fois en trois
-    jours pour `CIS_InfoImportantes`.
+  - Les 22 passages porteurs d'événements ont un délai médian de 60,5 s. Le maximum est de
+    18 253 s, le 20/11 ; le gros lot du 01/12 a pris 455 s.
+  - Les fichiers servis vides sont écartés sans faire échouer la chaîne : 23 fois pour
+    `CIS_InfoImportantes`.
 - **La cible de 60 s du PRD n'est pas tenue**, et ce qui pèse est connu :
   - la chaîne attend la fin de la collecte entière, soit 25 s le plus souvent et 84 s une fois ;
-  - l'étape `index` a un coût fixe de 14 s.
+  - l'étape `index` a un coût fixe de 14 s, mesuré du 15 au 19/11.
 
   La déclencher archive par archive changerait la collecte : c'est une autre décision.
 - **La mémoire.**
   - Le groupe de la chaîne touche 512 Mo à chaque passage, mais c'est du cache.
-  - Le plus gros processus, celui des fragments, monte à 432 Mio au plus. Le seuil d'alerte
-    est de 450 Mio, et aucun processus n'a été tué.
-  - Avec Alamel en marche, les passages prennent 2 s de plus, et rien ne casse.
+  - Le plus gros processus est d'ordinaire celui des fragments, à 436 Mio au plus sur la seconde
+    observation. Le seuil d'alerte est de 450 Mio.
+  - **Le 20/11, le lot de la semaine (5 200 CIS) a fait tuer l'étape `index` cinq fois**, à
+    514-515 Mio. Le sixième passage a fini seul. `index mettre-a-jour` encodait et écrivait un lot
+    entier avec le modèle chargé.
+  - Depuis le 24/11 (`b855b19`), elle encode d'abord dans le cache, par lots bornés, rend le
+    modèle, puis écrit par requêtes bornées. Le lot du 01/12 (1 478 CIS) est passé en une fois, à
+    429 Mio. Aucun lot de la taille du 20/11 n'est encore venu.
+  - Du 18/11 à 16:17 au 19/11 à 05:17 UTC, après la relance d'Alamel et la construction d'une
+    de ses images, les passages ont pris 1 à 2 s de plus, et l'étape `index` a perdu environ
+    20 Mio de résident. La cause n'est pas établie. Alamel tourne toujours, et à l'état stable il
+    ne pèse sur rien : l'effet est faible et sans conséquence.
 - **Le disque est partagé.** Redpanda garde ses valeurs de développement, dont
   `storage_min_free_bytes` à 10 Mo : il remplirait le disque, Alamel compris, presque
   jusqu'au bout. `chaine etat` montre donc la place libre, 22 Gio sur 37,6 au 19/11. Une
@@ -96,6 +106,16 @@ source ; tout le reste est dérivé et se rebâtit.
 - **À surveiller.**
   - Le résident des fragments : il suit la taille du silver, sans dériver pendant l'observation.
   - La place libre du disque.
+  - Qdrant à son plafond : le 29/11, `memory.peak` est à 512,0 Mio, avec un compteur `max` de
+    4 523 (0 le 17/11), inchangé le 09/12. Aucun processus n'a été tué, et l'anon n'est que de
+    27 Mio : le noyau reprend le cache des segments. Les vérifications de chaque nuit ne sont donc
+    pas en cause ; le lot du 20/11 l'est probablement, sans preuve.
+  - **Le pic de l'étape `index` à 499 Mio**, le 09/12 à 00:17 UTC, pour 104 CIS. C'est le processus
+    principal, et la cause n'est pas trouvée (`docs/rapports/mission-10/pic-index-09-12.md`).
+    - **Le risque** : la marge n'était que de 13 Mio. Si le pic dépend des textes et passe 512 Mio
+      dans un même appel à l'encodeur, la chaîne se bloque à cet appel jusqu'à un geste.
+    - La suite est à la mission 11. Un second passage au-dessus de 450 Mio avant la fusion
+      rouvrirait la décision.
   - L'âge de la dernière vérification.
   - Un passage à vide qui dépasserait la minute : il faudrait un court-circuit quand le silver
     n'a rien reçu.
@@ -120,6 +140,7 @@ source ; tout le reste est dérivé et se rebâtit.
 - PRD §2.2 (délai de traitement) et §10.1 (sauvegarde).
 - Ordre de la mission 10 et ses addendums.
 - `infra/vps/README.md` (la procédure) et `infra/agents/vps/README.md` (le compte du codeur).
-- `docs/rapports/mission-10/` : `mesures-remplissage.md`, `palier-2.md`, `observation.md`.
+- `docs/rapports/mission-10/` : `mesures-remplissage.md`, `palier-2.md`, `palier-4.md`,
+  `observation.md`, `incident-index-20-11.md`, `pic-index-09-12.md`.
 - ADR 0001 (la collecte), 0006 (le garde-fou de volume), 0007 (le bus), 0009 (le silver), 0011
   (l'index).

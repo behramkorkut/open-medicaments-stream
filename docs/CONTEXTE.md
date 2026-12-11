@@ -506,9 +506,14 @@ la demande. Aucun appel réseau vers les sources.
   `export-subst`. Le lien `courante` se bascule sous le verrou.
 - **Les pièges.**
   - La ligne « résident maximal » des commandes `index` compte en Mo décimaux, et le journal en
-    Mio : 432 Mio valent 453 Mo.
+    Mio : 432 Mio valent 453 Mo. Son chiffre « encodage » est le maximum du processus principal
+    sur toute sa vie, écriture comprise.
+  - `index mettre-a-jour` encode d'abord dans le cache, rend le modèle, puis écrit, par lots bornés
+    (incident du 20/11). Un pic de 499 Mio, le 09/12, reste inexpliqué
+    (`docs/rapports/mission-10/pic-index-09-12.md`) : le seuil d'alerte est 450, le plafond 512.
   - Le champ `declencheur` reste vide : systemd voit deux déclencheurs, la même collecte deux
     fois.
-  - Aucun nettoyage de Docker sur le VPS : les conteneurs d'Alamel y sont arrêtés.
+  - Aucun nettoyage de Docker sur le VPS : le démon est partagé avec Alamel, et un nettoyage
+    effacerait ses conteneurs arrêtés, ses images et ses volumes inutilisés.
 - **Sur le Mac** : plus aucun conteneur ni tâche planifiée de Pharmaflux. La démo se relance à
   la demande, `make up` … `make down`.

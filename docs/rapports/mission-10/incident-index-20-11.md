@@ -360,6 +360,26 @@ voisins de quelques textes neufs.
 - C'est à l'IeC de dire si une étape tuée cinq fois compte comme une chaîne « qui se vérifie et se
   reprend », ou comme un défaut qui demande la voie (c) avant la fusion.
 
+## Ce qu'a dit le noyau (relevés de beko, 29/11)
+
+Fichier de l'IeC : `docs/relectures/mission-10/releves-fin-premiere-observation.md`.
+
+**Confirmé**
+- Les cinq morts viennent du plafond de l'unité (`CONSTRAINT_MEMCG`,
+  `pharmaflux-chaine.service`), et non d'un manque de mémoire du VPS.
+- Le processus tué est le processus principal de `index mettre-a-jour` (question 2).
+- Sa mémoire est surtout anonyme : `anon-rss` de 471,8 à 472,9 Mio, plus `file-rss` de 42,3 à
+  42,6 Mio. Leur somme est le résident de 514-515 Mio noté par la chaîne.
+- C'est donc le modèle, l'encodage du lot et la requête d'écriture, et non le cache de pages.
+- Chaque mort tombe à la seconde de la fin du passage dans le journal de la chaîne. Celle de 11:17
+  est venue à 11:35:17.
+
+**Ce qui reste ouvert**
+- La part de l'encodage et celle de l'écriture dans ces 472 Mio. Le palier 4 borne l'une et
+  l'autre.
+- Les 1 053 s de 11:17 restent une hypothèse : le groupe de l'unité disparaît après chaque
+  passage, avec son compteur `max`.
+
 ## Ce qui reste
 
 1. La décision de l'IeC sur le remède, et sur le moment du dépôt.

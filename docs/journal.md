@@ -930,11 +930,30 @@ installé par beko le 15/11. Le premier passage horaire part à 19:17 UTC.
   19/11). Le garde-fou de volume l'a écarté, et le fichier revenu n'a porté aucun événement.
 - **Quatre passages porteurs sur cinq**, avec un délai médian de 63 s et un maximum de 115 s.
   Le lot du mardi n'est pas venu le 17/11 ; on attend le 24/11.
-- **La relance d'Alamel** (18/11, 16-17 h UTC) ajoute 2 s aux passages et retire environ
-  20 Mio au résident de l'étape `index`. Rien ne casse.
+- **La relance d'Alamel** (18/11, avec la construction de l'image d'`alamel-mcp` vers 16:29
+  UTC) : du 18/11 à 16:17 au 19/11 à 05:17 UTC, les passages prennent 1 à 2 s de plus, et
+  l'étape `index` perd environ 20 Mio de résident. La normale revient alors qu'Alamel tourne
+  toujours. La cause n'est pas établie, et l'effet est faible.
 - **Deux écarts connus.**
   - Le champ `declencheur` est vide : systemd voit deux déclencheurs, la même collecte.
   - Le chiffre en Mo décimaux de la commande `index` se lit à tort contre un seuil en Mio.
 - **Le palier 3** : l'ADR 0014, l'état du README, le contexte, la mise à jour après la fusion
   et après la clôture, et le Mac au repos (`infra/vps/README.md`).
 - **Le détail** : `docs/rapports/mission-10/observation.md`, en cours, et `palier-3.md`.
+
+**Mission 10, l'incident du 20/11 et la fin de l'observation** (20/11-11/12).
+
+- **L'incident** : le lot de la semaine arrive le vendredi 20/11 à 10:17 UTC, avec 5 200 CIS touchés.
+  L'étape `index` est tuée cinq fois par le plafond de 512 Mio, et le passage de 15:17 finit seul.
+  Le délai atteint 18 253 s.
+- **Le palier 4** (`b855b19`, en service le 24/11) : `index mettre-a-jour` encode d'abord dans le
+  cache, rend le modèle, puis écrit, par lots bornés.
+- **La seconde observation**, du 24/11 au 11/12 : 415 passages et 17 vérifications, tous complets.
+  Le lot du 01/12 (1 478 CIS) passe en une fois, à 429 Mio.
+- **Un pic inexpliqué** : 499 Mio le 09/12 à 00:17 UTC, pour 104 CIS. Les textes sont retrouvés, la
+  cause ne l'est pas, et l'essai sur le Mac a été arrêté sans mesure. L'IeC reporte la suite à la
+  mission 11.
+- **Sur toute l'observation** : 22 passages porteurs, un délai médian de 60,5 s, et
+  `CIS_InfoImportantes` servi vide 23 fois. Les pics additionnés font 1 662,5 Mio, sous 2 Go.
+- **Le détail** : `observation.md`, `incident-index-20-11.md`, `palier-4.md` et
+  `pic-index-09-12.md`, dans `docs/rapports/mission-10/`.
