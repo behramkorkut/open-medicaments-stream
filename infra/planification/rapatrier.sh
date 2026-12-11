@@ -51,6 +51,9 @@ source_distante="${PHARMAFLUX_VPS_DATA:-/home/pharmaflux/pharmaflux-data}"
 # Le dernier passage nommé par les lignes de manifeste lues sur l'entrée, en clair.
 # Rien si aucune n'est lisible. LC_ALL=C : une ligne coupée au milieu d'un
 # caractère accentué n'arrête pas sed.
+# Forme attendue, celle qu'écrit collecte/manifeste.py : « passage_id » en
+# première clé, une espace après les deux-points, AAAAMMJJTHHMMSSZ. Si elle
+# change, la date s'affiche « introuvable » : ce motif est à revoir.
 dernier_passage() {
     LC_ALL=C sed -n 's/^{"passage_id": "\([0-9]\{4\}\)\([0-9][0-9]\)\([0-9][0-9]\)T\([0-9][0-9]\)\([0-9][0-9]\)\([0-9][0-9]\)Z".*/\1-\2-\3 \4:\5:\6 UTC/p' |
         tail -n 1

@@ -974,3 +974,13 @@ installé par beko le 15/11. Le premier passage horaire part à 19:17 UTC.
 - **Le détail** : `docs/rapports/mission-10/reponse-relecture-1.md`.
 - **Les tests de la collecte HAS** ont une horloge simulée : avec l'horloge réelle, une CI lente
   raccourcissait la pause mesurée et échouait (15/11, puis `29b4737`).
+
+**Mission 10, la copie de l'archive et la relecture 2** (11-12/12).
+
+- **`rapatrier.sh` a tourné vers le VPS**, lancé par beko le 11/12 après 23 h UTC : la simulation,
+  puis la copie. La copie passe du 14/11 à 18:17 au 11/12 à 22:17 UTC, comme le VPS.
+  - `collecte.jsonl` a la même empreinte des deux côtés ; les 220 archives qu'il cite sont lisibles.
+  - Les 724 pages d'avis et leur manifeste n'ont pas bougé.
+- **La relecture 2** est CONFORME sur `6696b6b`. Un test de plus couvre un VPS qui ne répond pas à la
+  lecture de la date.
+- **La description de la PR** : `docs/rapports/mission-10/pr.md`.

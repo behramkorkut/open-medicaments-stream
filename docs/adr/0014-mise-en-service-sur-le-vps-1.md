@@ -102,8 +102,9 @@ source ; tout le reste est dérivé et se rebâtit.
   - Un changement de format demande un geste écrit, et non une reprise silencieuse.
   - Rien de dérivé n'est sauvegardé : après une perte, on rebâtit en 4 h environ.
 - **Le Mac est au repos.** Plus de conteneur ni de tâche planifiée : il ne garde que le
-  développement, les tests et la copie de l'archive (`rapatrier.sh`, chaque semaine). Un seul
-  écrivain par famille : le VPS pour la BDPM et Open Medic, le Mac pour les avis de la HAS, que
+  développement, les tests et la copie de l'archive. `rapatrier.sh` est à lancer chaque semaine par
+  beko ; la copie est à jour au 11/12, après quatre semaines sans rapatriement. Un seul écrivain par
+  famille : le VPS pour la BDPM et Open Medic, le Mac pour les avis de la HAS, que
   `rapatrier.sh` ne ramène donc jamais.
 - **À surveiller.**
   - Le résident des fragments : il suit la taille du silver, sans dériver pendant l'observation.

@@ -30,6 +30,10 @@ while :; do
 done
 echo "$1" >>"$APPELS_SSH"
 shift
+# VPS_MUET : la lecture de la date échoue, comme une connexion refusée ; rsync passe.
+case "${VPS_MUET:-}$1" in
+    oui"tail "*) exit 255 ;;
+esac
 exec sh -c "$*"
 """
 
@@ -83,7 +87,7 @@ def copie(tmp_path: Path) -> Path:
     return racine
 
 
-def rapatrier(vps: Path, destination: Path, *options: str) -> str:
+def rapatrier(vps: Path, destination: Path, *options: str, muet: bool = False) -> str:
     outils = vps.parent / "outils"
     outils.mkdir(exist_ok=True)
     (outils / "ssh").write_text(FAUX_SSH, encoding="utf-8")
@@ -96,6 +100,7 @@ def rapatrier(vps: Path, destination: Path, *options: str) -> str:
             "HOME": str(vps.parent),
             "PHARMAFLUX_VPS_DATA": str(vps),
             "APPELS_SSH": str(appels),
+            "VPS_MUET": "oui" if muet else "",
         },
         capture_output=True,
         text=True,
@@ -156,3 +161,11 @@ def test_une_date_absente_se_dit_sans_echouer(vps: Path, tmp_path: Path) -> None
     sortie = rapatrier(vps, tmp_path / "neuve")
     assert "avant la copie : copie introuvable ; VPS introuvable" in sortie
     assert (tmp_path / "neuve" / ARCHIVE).is_file(), "la copie se fait quand même"
+
+
+def test_un_vps_muet_se_dit_sans_echouer(vps: Path, copie: Path) -> None:
+    """``ssh`` échoue à la lecture de la date (code 255, rien en sortie) : la copie se fait."""
+    sortie = rapatrier(vps, copie, muet=True)
+    assert "avant la copie : copie 2026-12-04 20:17:00 UTC ; VPS introuvable" in sortie
+    assert "après la copie : copie 2026-12-11 20:17:02 UTC ; VPS introuvable" in sortie
+    assert (copie / ARCHIVE).is_file()
