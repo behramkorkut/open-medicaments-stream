@@ -1,8 +1,8 @@
 # Mission 10 — réponse à la relecture 1
 
 Relecture : `docs/relectures/mission-10/relecture-1.md`, sur `29b4737`, NON CONFORME, un bloquant.
-Décisions de l'IeC : `controle-relecture-1.md`. Tout tient dans un nouveau commit, et `src/` ne change
-pas.
+Décisions de l'IeC : `controle-relecture-1.md`. Deux commits : `319514f` pour la relecture, puis un
+second pour les tests HAS. `src/` ne change pas.
 
 | Point | Suite |
 |---|---|
@@ -95,6 +95,26 @@ rapport.
 `for` à l'intérieur de la commande `ssh pharmaflux-vps` : un trou du garde-fou, signalé à l'IeC et non
 réutilisé. »
 
+## Ajout : les tests HAS qui dépendaient de l'horloge réelle
+
+Demandé par l'IeC après la CI de `29b4737` (dernière section de `controle-relecture-1.md`), et fait dans
+un second commit, après `319514f`.
+
+- **La cause** : le client retranche de la pause le temps écoulé depuis la réponse précédente, et les
+  tests toléraient 0,1 s. Un runner lent en met plus à traiter une page.
+- **Le correctif** : l'horloge des tests n'avance que par les pauses demandées. Les pauses attendues sont
+  donc exactes (`== [2.0] * 6`), sans tolérance. `src/` ne change pas.
+- **Quatre tests touchés** : les trois cités par l'IeC (l. 149, 327 et 336 de `29b4737`), et celui du
+  réessai après une erreur 5xx (l. 233), qui avait le même défaut.
+- **La preuve**, par deux changements temporaires du client, annulés ensuite :
+
+| Changement du client | Anciens tests | Nouveaux tests |
+|---|---|---|
+| 0,15 s de plus avant chaque requête (runner lent) | 6 échecs, à ces quatre lignes | 31 passés |
+| une pause plus courte de 0,05 s | non lancés | 6 échecs |
+
+L'autre panne de ce run, le registre de schémas (règle A2), reste à la mission 11.
+
 ## À reprendre aussi dans `pr.md`
 
 - Les délais de `chaine etat` seulement, avec leur définition.
@@ -113,6 +133,7 @@ Ni la suite complète ni le vrai modèle n'ont tourné sur le Mac, à la demande
 | `uv run mypy src` | aucune erreur, 101 fichiers |
 | `uv run pytest` sur `test_rapatrier.py`, `test_index_maj_bornes.py`, `test_vps.py`, sans le vrai modèle | 63 passés, 1 écarté (vrai modèle) |
 | `git diff --check` | propre |
+| second commit : `uv run pytest tests/test_has_collecte.py`, `ruff`, `mypy src` | 31 passés, conformes |
 
 ## Les refus du garde-fou
 

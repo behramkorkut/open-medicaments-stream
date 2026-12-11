@@ -972,3 +972,5 @@ installé par beko le 15/11. Le premier passage horaire part à 19:17 UTC.
   compare maintenant à un témoin sans découpage.
 - **Reporté à la mission 11** : un arrêt pendant la conclusion d'un passage perd sa ligne au journal.
 - **Le détail** : `docs/rapports/mission-10/reponse-relecture-1.md`.
+- **Les tests de la collecte HAS** ont une horloge simulée : avec l'horloge réelle, une CI lente
+  raccourcissait la pause mesurée et échouait (15/11, puis `29b4737`).
