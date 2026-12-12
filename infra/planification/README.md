@@ -7,16 +7,21 @@ minuteur systemd. L'archive principale y vit sous
 semaine sur le Mac par `rapatrier.sh` (rsync en tirage, jamais de
 suppression). Deux copies, parce que l'archive est irremplaçable.
 
+Depuis la mission 10, la chaîne qui va de l'archive à l'index tourne aussi
+sur ce VPS, sous un autre compte : ses services, son premier remplissage et
+ses unités sont dans `infra/vps/README.md`. Le codeur y a un compte à lui
+(`infra/agents/vps/README.md`) ; il ne pilote toujours pas la collecte.
+
 Fichiers de ce dossier :
 
 | Fichier | Rôle |
 |---|---|
 | `pharmaflux-collecte.service` | un passage (`pharmaflux collecte`), unité `oneshot` durcie |
 | `pharmaflux-collecte.timer` | le déclenche à `*:17:00`, `Persistent=true` |
-| `rapatrier.sh` | Mac ← VPS, hôte en paramètre, `rsync -a` sans `--delete` |
+| `rapatrier.sh` | Mac ← VPS, hôte en paramètre, `rsync -a` sans `--delete` ; tout sauf les avis de la HAS ; affiche le retard de la copie |
 
 Toutes les commandes ci-dessous sont exécutées **par beko** (le codeur ne
-touche pas au VPS), depuis son propre compte SSH, **sans jamais changer de
+touche ni à la collecte ni à son compte), depuis son propre compte SSH, **sans jamais changer de
 répertoire** : `/home/pharmaflux` n'est pas traversable par les autres
 comptes tant que l'étape 2 n'est pas terminée, et chaque commande porte
 donc son chemin absolu. `<hote>` désigne le VPS tel que la configuration
@@ -142,10 +147,12 @@ l'heure suivante : à signaler à l'IeC avant de toucher au plafond.
 
 Si le passage manuel échoue avec la nouvelle unité (code de sortie autre
 que 0 ou 1, `SIGSYS`, `Operation not permitted` dans le journal), la
-directive en cause se lit dans `journalctl` ; la première à suspecter est
-`MemoryDenyWriteExecute=true`, que l'ordre de la mission 01 prévoit de
-retirer si Python ne la supporte pas sur le VPS. Le signaler au codeur
-avec la ligne du journal, ne pas modifier l'unité à la main.
+directive en cause se lit dans `journalctl`. `MemoryDenyWriteExecute`,
+longtemps la première suspecte, n'est plus dans l'unité : retirée à la
+mission 10 (`e12c14d`), parce que le `python3.12` d'uv n'a pas d'en-tête
+`GNU_STACK` et que la directive empêchait toute création de fil (l'import
+de numpy en mourait). Le signaler au codeur avec la ligne du journal, ne
+pas modifier l'unité à la main.
 
 ## 6. Vérifier
 
@@ -251,6 +258,24 @@ sens. Un transfert coupé laisse son morceau dans un dossier
 ne contient pas d'archive tronquée, et le passage suivant reprend le
 morceau. Si l'archive distante n'est pas au chemin par défaut :
 `PHARMAFLUX_VPS_DATA=/autre/chemin sh infra/planification/rapatrier.sh <hote>`.
+
+**Un seul écrivain par famille** : le VPS pour la BDPM et Open Medic, le Mac
+pour les avis de la HAS. Le script ne rapatrie donc jamais `bronze/has/` ni
+`manifeste/has-pages.jsonl` : ils sont sur le VPS en copie
+(`infra/vps/README.md`, étape 3), et cette copie, plus ancienne après une
+nouvelle collecte sur le Mac, écraserait l'original.
+
+**Le retard** s'affiche avant et après la copie, par le dernier passage de la
+collecte connu de chaque côté :
+
+```
+dernier passage, avant la copie : copie 2026-12-04 20:17:00 UTC ; VPS 2026-12-11 20:17:02 UTC
+```
+
+Une date `introuvable` (première copie, manifeste illisible, VPS muet)
+n'arrête pas le script. Avec `--simuler`, rien n'est écrit, pas même le
+dossier de la copie, et la ligne ne s'affiche qu'une fois. Lire la date du
+VPS ouvre une connexion SSH de plus, avant puis après la copie.
 
 ## 9. Désinstaller
 

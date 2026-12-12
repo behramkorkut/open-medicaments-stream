@@ -886,3 +886,101 @@ a changé.
   - La mission a dépensé 3,82 $ sur 10 $, en 190 appels. Aucun n'est sous-estimé par la
     constante 1,7.
   - `index verifier` monte à 502 Mo chez beko, pour un seuil de 512 Mo.
+
+**Mission 10, le premier remplissage sur le VPS-1** (14-15/11). Le code `eecc9f3` est déposé
+sous `code/courante`, avec les unités de `e12c14d`. Le passage `20261114T232834Z` est complet :
+11 étapes sur 11, code 0, aucune mort par la mémoire, en 3 h 51 min, dont 3 h 41 min pour
+l'index.
+
+- **L'index** est conforme au gold : 75 605 points, 21 463 fiches, échantillon réencodé au
+  cosinus minimal 0,9956.
+- **Les plafonds** :
+  - le groupe du remplissage atteint 512 Mio ;
+  - Qdrant atteint 514 Mio de `memory.peak`, dont 305 Mio de cache de fichiers ;
+  - le noyau reprend du cache, sans aucun processus tué. Le résident des étapes reste sous
+    404 Mo.
+- **L'incident de la veille** : trois collectes perdues le 14/11 (21:02, 21:17, 22:17 UTC).
+  - Cause : `MemoryDenyWriteExecute` refuse la pile exécutable des fils, parce que le Python
+    d'uv n'a pas d'en-tête `GNU_STACK`.
+  - Correctif : la directive est retirée des deux unités Python (`e12c14d`). Aucune version
+    n'est perdue.
+- **La nuit** : les 14 collectes horaires passent pendant le remplissage.
+- **Le détail** : `docs/rapports/mission-10/mesures-remplissage.md`.
+
+**Mission 10, palier 2 : l'enchaînement** (15/11). Le code est en `95a35ac` : `chaine passer`,
+`chaine verifier`, `chaine etat`, le témoin des formats, les unités du passage et des
+vérifications (03:40 UTC), et le complément `OnSuccess=` et `OnFailure=` de la collecte.
+
+- **Sur le VPS**, la version est déposée sans bascule. Les unités passent `systemd-analyze
+  verify` avec un score hors ligne de 1,1.
+- **Le débit d'e5** a été mesuré sous le compte du codeur : 4,76 fragments/s au défaut, 5,42
+  avec un seul fil.
+  - La tranche du compte est plafonnée à un cœur : l'effet de `ProcSubset=pid` reste à mesurer
+    sous l'unité.
+  - Rien n'est changé.
+- **Le détail** : `docs/rapports/mission-10/palier-2.md`.
+
+**Mission 10, la chaîne en service** (15-19/11). `f35d797` est déposé, et l'enchaînement est
+installé par beko le 15/11. Le premier passage horaire part à 19:17 UTC.
+
+- **L'observation, jusqu'au 19/11 à 21:17 UTC** : 99 passages horaires et 6 vérifications,
+  tous complets, en code 0, sans processus tué.
+- **Le redémarrage du VPS-1** (16/11, 19:31 UTC) est rattrapé sans aucun geste.
+- **Le contenu vide** : la BDPM a servi `CIS_InfoImportantes` vide quatre fois (17/11 et
+  19/11). Le garde-fou de volume l'a écarté, et le fichier revenu n'a porté aucun événement.
+- **Quatre passages porteurs sur cinq**, avec un délai médian de 63 s et un maximum de 115 s.
+  Le lot du mardi n'est pas venu le 17/11 ; on attend le 24/11.
+- **La relance d'Alamel** (18/11, avec la construction de l'image d'`alamel-mcp` vers 16:29
+  UTC) : du 18/11 à 16:17 au 19/11 à 05:17 UTC, les passages prennent 1 à 2 s de plus, et
+  l'étape `index` perd environ 20 Mio de résident. La normale revient alors qu'Alamel tourne
+  toujours. La cause n'est pas établie, et l'effet est faible.
+- **Deux écarts connus.**
+  - Le champ `declencheur` est vide : systemd voit deux déclencheurs, la même collecte.
+  - Le chiffre en Mo décimaux de la commande `index` se lit à tort contre un seuil en Mio.
+- **Le palier 3** : l'ADR 0014, l'état du README, le contexte, la mise à jour après la fusion
+  et après la clôture, et le Mac au repos (`infra/vps/README.md`).
+- **Le détail** : `docs/rapports/mission-10/observation.md`, en cours, et `palier-3.md`.
+
+**Mission 10, l'incident du 20/11 et la fin de l'observation** (20/11-11/12).
+
+- **L'incident** : le lot de la semaine arrive le vendredi 20/11 à 10:17 UTC, avec 5 200 CIS touchés.
+  L'étape `index` est tuée cinq fois par le plafond de 512 Mio, et le passage de 15:17 finit seul.
+  Le délai atteint 18 253 s.
+- **Le palier 4** (`b855b19`, en service le 24/11) : `index mettre-a-jour` encode d'abord dans le
+  cache, rend le modèle, puis écrit, par lots bornés.
+- **La seconde observation**, du 24/11 au 11/12 : 415 passages et 17 vérifications, tous complets.
+  Le lot du 01/12 (1 478 CIS) passe en une fois, à 429 Mio.
+- **Un pic inexpliqué** : 499 Mio le 09/12 à 00:17 UTC, pour 104 CIS. Les textes sont retrouvés, la
+  cause ne l'est pas, et l'essai sur le Mac a été arrêté sans mesure. L'IeC reporte la suite à la
+  mission 11.
+- **Sur toute l'observation** : 22 passages porteurs, un délai médian de 60,5 s, et
+  `CIS_InfoImportantes` servi vide 23 fois. Les pics additionnés font 1 662,5 Mio, sous 2 Go.
+- **Le détail** : `observation.md`, `incident-index-20-11.md`, `palier-4.md` et
+  `pic-index-09-12.md`, dans `docs/rapports/mission-10/`.
+
+**Mission 10, les suites de la relecture 1** (11/12).
+
+- **La copie des pages d'avis de la HAS sur le VPS**, oubliée ici : beko l'a faite le 14/11, avant
+  23:26 UTC. C'est la seule écriture dans l'archive du VPS qui ne vienne pas de la collecte.
+  - 724 fichiers ; `has-pages.jsonl` a la même empreinte des deux côtés (`29ae4073…`).
+  - La preuve : `rsync -rnci` ne liste aucun fichier. `collecte.jsonl` n'a pas changé (6 152 lignes).
+- **Un compte corrigé** : au 19/11, la chaîne avait fait **5** vérifications, et non 6 comme l'écrit
+  l'entrée « la chaîne en service ». Sur toute l'observation : 11, puis 17, soit 28.
+- **`rapatrier.sh`** ne ramène plus les avis de la HAS, dont le Mac est l'original, et affiche le
+  retard de la copie (addendum 1, question 24). Testé sans réseau, pas encore lancé vers le VPS.
+- **Le test des retraits bornés** ne pouvait pas échouer : aucun lot du test ne dépassait la borne. Il
+  compare maintenant à un témoin sans découpage.
+- **Reporté à la mission 11** : un arrêt pendant la conclusion d'un passage perd sa ligne au journal.
+- **Le détail** : `docs/rapports/mission-10/reponse-relecture-1.md`.
+- **Les tests de la collecte HAS** ont une horloge simulée : avec l'horloge réelle, une CI lente
+  raccourcissait la pause mesurée et échouait (15/11, puis `29b4737`).
+
+**Mission 10, la copie de l'archive et la relecture 2** (11-12/12).
+
+- **`rapatrier.sh` a tourné vers le VPS**, lancé par beko le 11/12 après 23 h UTC : la simulation,
+  puis la copie. La copie passe du 14/11 à 18:17 au 11/12 à 22:17 UTC, comme le VPS.
+  - `collecte.jsonl` a la même empreinte des deux côtés ; les 220 archives qu'il cite sont lisibles.
+  - Les 724 pages d'avis et leur manifeste n'ont pas bougé.
+- **La relecture 2** est CONFORME sur `6696b6b`. Un test de plus couvre un VPS qui ne répond pas à la
+  lecture de la date.
+- **La description de la PR** : `docs/rapports/mission-10/pr.md`.

@@ -4,7 +4,8 @@ Le périmètre se calcule sur les vraies archives de la BDPM du jeu de démo (le
 le Mac, ``points-a-trancher.md``, B). Le site est simulé par ``httpx.MockTransport`` avec les
 réponses du §0 (``tests/fixtures/has/``) ; la page des mentions légales n'ayant pas été
 demandée au §0, une page d'avis du même gabarit en tient lieu. Le client ne dort jamais : les
-pauses qu'il demande sont relevées.
+pauses qu'il demande sont relevées, et son horloge est simulée. Avec l'horloge réelle, le temps
+que la machine passe à traiter une page se retranchait de la pause, et une CI lente échouait.
 """
 
 from __future__ import annotations
@@ -74,8 +75,13 @@ def racine(tmp_path: Path) -> Path:
 
 
 class Pauses(list[float]):
+    """Les pauses demandées au client, et l'horloge qui n'avance que par elles."""
+
     def __call__(self, secondes: float) -> None:
         self.append(secondes)
+
+    def horloge(self) -> float:
+        return sum(self)
 
 
 def passage(
@@ -89,10 +95,9 @@ def passage(
 ) -> collecte.Bilan:
     perimetre = calculer(racine, dossiers=dossiers or DOSSIERS)
     plan = collecte.planifier(racine, perimetre, reessayer_erreurs=reessayer_erreurs)
+    pauses = Pauses() if pauses is None else pauses
     with ClientHas(
-        plafond=plafond,
-        transport=site.transport(),
-        dormir=pauses if pauses is not None else Pauses(),
+        plafond=plafond, transport=site.transport(), dormir=pauses, horloge=pauses.horloge
     ) as client:
         return collecte.executer(racine, plan, client)
 
@@ -145,8 +150,7 @@ def test_un_passage_complet(racine: Path, site: ServeurSimule) -> None:
     assert bilan.code_sortie == 0, bilan.resume()
     assert demandees(site) == [URL_ROBOTS, URL_MENTIONS.removeprefix(SITE), *ORDRE]
     # En série, deux secondes au moins entre deux requêtes : sept requêtes, six pauses.
-    assert len(pauses) == 6
-    assert all(1.9 < pause <= 2.0 for pause in pauses)
+    assert pauses == [2.0] * 6
     assert all(requete.headers["user-agent"].startswith("pharmaflux/") for requete in site.requetes)
     assert (bilan.requetes, bilan.archivees, bilan.erreurs, bilan.restantes) == (7, 5, [], 0)
     assert "pas encore de référence" in bilan.mentions
@@ -230,7 +234,7 @@ def test_un_5xx_isole_se_reessaie_une_fois(racine: Path, site: ServeurSimule) ->
     bilan = passage(racine, site, pauses=pauses)
     assert bilan.code_sortie == 0
     assert demandees(site)[2:4] == [ORDRE[0], ORDRE[0]]
-    assert any(9.9 < pause <= 10.0 for pause in pauses)  # le réessai attend dix secondes
+    assert pauses == [2.0, 2.0, 10.0, 2.0, 2.0, 2.0, 2.0]  # le réessai attend dix secondes
     assert mf.lire(racine)[2].essais == 2
 
 
@@ -323,8 +327,7 @@ def test_un_crawl_delay_allonge_la_pause(
     bilan = passage(racine, site, pauses=pauses)
     assert bilan.code_sortie == 0, bilan.resume()
     # Six pauses entre sept requêtes, mentions légales comprises : toutes au délai demandé.
-    assert len(pauses) == 6
-    assert all(pause - 0.1 < attendue <= pause for attendue in pauses)
+    assert pauses == [pause] * 6
     assert ("Crawl-delay" in bilan.robots) == (pause > 2.0)
 
 
@@ -333,7 +336,7 @@ def test_un_crawl_delay_d_un_autre_robot_ne_compte_pas(racine: Path, site: Serve
     site.scenariser(URL_ROBOTS, (200, robots, {"Content-Type": "text/plain"}))
     pauses = Pauses()
     passage(racine, site, pauses=pauses)
-    assert all(1.9 < attendue <= 2.0 for attendue in pauses)
+    assert pauses == [2.0] * 6
 
 
 def test_robots_txt_illisible_refuse_tout(racine: Path, site: ServeurSimule) -> None:
