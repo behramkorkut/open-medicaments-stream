@@ -1,4 +1,4 @@
-# Pharmaflux
+# OpenMedicamentsStream
 
 Plateforme temps réel de connaissance du médicament pour l'assurance
 santé, construite sur des **données publiques réelles** : la Base de
@@ -6,10 +6,14 @@ données publique des médicaments (BDPM), Open Medic (Cnam) et les avis de
 la Commission de la transparence (HAS).
 
 Ces sources publient un **état**, jamais d'événement, et n'en gardent pas
-l'historique : chaque mise à jour écrase la précédente. Pharmaflux les
+l'historique : chaque mise à jour écrase la précédente. Le projet les
 archive, détecte ce qui change, publie des événements datés et rejouables,
 et les met à la disposition d'un assistant qui cite ses sources et
 s'abstient quand il ne sait pas.
+
+Le nom de code du projet est **pharmaflux** : c'est celui du paquet Python,
+de la commande `pharmaflux`, des services et des comptes du VPS. Les
+documents écrits avant le 22/12/2026 disent « Pharmaflux ».
 
 Projet portfolio de Behram Korkut. Le cadrage complet est dans
 [`01_Specifications/`](01_Specifications/PRD_Plateforme_Medicaments_v1.1.md)
@@ -99,7 +103,7 @@ VPS-1 (2 cœurs, 3,8 Go ; partagé avec la pré-production d'Alamel)
 └── pharmaflux-conteneurs         Redpanda (1 Go) et Qdrant (512 Mo), sur 127.0.0.1
 
 Mac de beko : le développement et les tests ; la copie de l'archive (rapatrier.sh,
-chaque semaine). Aucun conteneur ni tâche planifiée de Pharmaflux.
+chaque semaine). Aucun conteneur ni tâche planifiée du projet.
 ```
 
 | Lot | Contenu | État |
@@ -603,7 +607,7 @@ repose sur les mêmes principes et s'en écarte par des choix assumés.
 Comparaison au 27/11/2026, d'après l'annonce et la
 [documentation](https://code.claude.com/docs/en/claude-ship) :
 
-| | Claude Ship | Circuit Pharmaflux |
+| | Claude Ship | Circuit de ce dépôt |
 |---|---|---|
 | Corriger ≠ approuver | PR Steward pousse des correctifs, sans approuver ni fusionner (par conception) ; Claude Approvals décide de l'approbation | le codeur commite en local, le relecteur n'écrit que sa relecture, aucun agent ne pousse |
 | Relecture | Code Review vérifie ses constats avant de les publier dans la PR | relecteur à contexte neuf, d'un autre modèle de préférence |
