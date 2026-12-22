@@ -1,0 +1,200 @@
+# Mission 11 — Fiabiliser la CI et la chaîne, puis l'API et l'interface
+
+**À :** Claude Opus 5.5 (codeur, session neuve, effort medium) · **De :** ingénieur en chef (IeC)
+**Réf. :** PRD v1.2 §2.2, §4 (Lot 3), §6.8, §6.10, §7.1, §7.5, §9 · ADR 0003, 0007, 0011, 0012 et
+0014 · `docs/rapports/mission-10/pr.md` · `docs/relectures/mission-10/controle-iec-final.md` ·
+`CLAUDE.md` · `docs/agents/processus.md`
+**Statut :** ordre rédigé le 22/12/2026, en attente du §0
+
+**Branche :** `mission-11-fiabiliser-puis-api`, dans `pharmaflux-codeur/` (préparée par beko avec
+`preparer-mission.sh`). Quatre paliers, chacun committé en local et contrôlé par l'IeC ; **aucun
+push** de ta part.
+
+Tu n'as pas codé les missions précédentes dans cette session. Lis, dans l'ordre :
+1. `CLAUDE.md` et `docs/agents/processus.md` ;
+2. le PRD v1.2 : §4 (Lot 3), §6.8, §6.10, §7.1, §7.5 et §9 ;
+3. les ADR 0007 (le bus), 0011 (l'index), 0012 (l'assistant) et 0014 (la chaîne sur le VPS) ;
+4. `docs/rapports/mission-10/pr.md`, `docs/rapports/mission-10/pic-index-09-12.md` et
+   `docs/relectures/mission-10/controle-iec-final.md` ;
+5. cet ordre.
+
+Tes commits portent les trailers `Commis-par: codeur` et
+`Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Le relecteur sera Claude Opus 5.6 (`claude-opus-5-6`), un autre modèle que toi.
+Pas d'ultracode, sauf si l'IeC le demande pour une tâche précise.
+
+## Constat
+
+- **La chaîne tourne seule sur le VPS-1 depuis le 15/11/2026**, de la collecte à l'index. La version
+  de `main` y est en service depuis le 12/12 : 255 passages et 11 vérifications sans incident en dix
+  jours. La mission 10 est close, et **ton compte sur le VPS est fermé**.
+- **Le projet a un nom public** depuis le 22/12 : **OpenMedicamentsStream**. Le nom de code reste
+  `pharmaflux` (paquet, commande, services, comptes, topics). Un texte destiné à un lecteur emploie le
+  nom public ; le code ne change pas de nom.
+- **La CI n'est pas fiable.** Le job `integration` échoue souvent sur une coupure du registre de
+  schémas pendant les tests (`POST …/versions`, `RemoteProtocolError`, réussi au 2ᵉ essai). La
+  règle A2 de la mission 07 refuse tout réessai pendant ces tests. Sur le dernier commit de la mission
+  10, il a fallu quatre tentatives. Une CI qu'on relance jusqu'au vert ne prouve plus rien.
+- **La mission 10 a laissé des reports** (`pr.md`, « Reporté à la mission 11 ») :
+  1. le pic de 499 Mio de l'étape `index` le 09/12, sans cause trouvée ;
+  2. le champ `declencheur` du journal, toujours vide ;
+  3. la ligne « résident maximal » des commandes `index`, en Mo quand le journal compte en Mio, et
+     dont le chiffre « encodage » est le maximum du processus entier ;
+  4. un arrêt pendant la conclusion d'un passage perd sa ligne au journal ;
+  5. deux détails de `chaine/horaire.py` (l. 131 et 211) ;
+  6. le test qui fait traverser toute la chaîne à un changement injecté.
+- **L'ADR 0003** (le sens d'une ligne qui disparaît de la disponibilité) devait être revu avant le
+  07/12. Il ne l'a pas été. L'archive compte maintenant des semaines de versions de ce fichier.
+- **Le Lot 3 n'est pas fini** : l'API, l'interface et l'évaluation de l'assistant dans la CI
+  restent à faire (PRD §4, §6.10).
+- **beko dispose d'un crédit de 100 $ de l'API Claude jusqu'au 13/01/2027.**
+
+## Ce qui est déjà tranché (pas de §0 là-dessus)
+
+- **L'ordre de la mission** : d'abord la fiabilité (la CI, puis la chaîne), ensuite l'API et
+  l'interface. Une API posée sur une CI qui ment ne se contrôle pas.
+- **Tu n'as aucun accès au VPS.** Tout se fait sur le Mac et dans la CI. Ce qui change dans le code de
+  la chaîne se dépose après la fusion, par beko, selon `infra/vps/README.md`, « Mettre à jour après
+  la clôture ». Un fichier que root lit (unité, complément) passe par ta branche, le contrôle de
+  l'IeC, puis beko.
+- **Rien ne tourne en continu sur le Mac.** Les tests et une démonstration courte (`make up`,
+  puis `make down`) sont permis ; aucun service ne reste lancé.
+- **Rien ne change au calcul** : ni les événements, ni les contrats, ni le silver, ni le gold, ni le
+  format de l'index. Si une correction l'imposait, c'est une question au §0.
+- **L'API et l'interface lisent, elles n'écrivent rien** : ni l'archive, ni le dérivé, ni l'index.
+  Elles écoutent sur `127.0.0.1` seulement. **Leur hébergement est décidé plus tard** : la mission
+  les construit, les teste dans la CI et les montre sur le Mac à la demande.
+- **Les appels à l'API Claude** :
+  - ils ne partent que du terminal de beko, par les commandes de l'assistant qui comptent chaque appel
+    dans le journal local et refusent de dépasser le plafond (PRD §7.5, mission 08) ;
+  - **jamais** d'une session d'agent, des tests ou de la CI. La clé ne va ni dans le dépôt, ni dans
+    la CI, ni sur le VPS ;
+  - **le plafond de la mission est de 20 $**, sur les 100 $ du crédit. beko le confirme dans
+    l'addendum ;
+  - **toute dépense se fait avant le 13/01/2027**, date d'expiration du crédit.
+- **Les mesures de mémoire** : chaque commande nouvelle reste sous **512 Mo** résidents, mesurés.
+  L'API et l'interface aussi, pour pouvoir un jour tenir sur le VPS à côté de la chaîne.
+
+## §0 — Points à trancher avant de coder
+
+Réponds dans `docs/rapports/mission-11/points-a-trancher.md` : pour chaque point, tes constats (ce
+que tu as lu ou mesuré), ton avis, et ce qui reste une hypothèse. Commite, puis arrête-toi.
+
+**A. Le registre de schémas dans la CI** (priorité).
+- La cause : la mission 07 a montré des coupures pendant l'effacement de topics. Est-ce encore le
+  cas ? Quels tests effacent des topics pendant la session, alors que la décision A1 voulait un
+  nettoyage en fin de session ? Lis les journaux des derniers runs (`gh` est à beko : demande-lui les
+  sorties dont tu as besoin).
+- Le remède, d'abord sur la cause : supprimer la fenêtre fautive, attendre que le registre soit
+  prêt, ou autre chose. Ensuite seulement, si une coupure reste, dis où passe la limite entre un
+  réessai qu'on tolère et une nouvelle panne qu'on cacherait.
+- La preuve : combien de runs verts de suite, sans relance, te paraissent suffisants ?
+
+**B. Le pic de mémoire du 09/12.**
+- Le maximum du résident à chaque ligne d'avancée, à côté du résident courant : comment, et à quel
+  coût ?
+- Rejouer les deux appels du 09/12 sous Linux, sans le VPS : où (CI, conteneur local, autre),
+  avec quels textes ? Les textes de la BDPM ne vont pas dans git hors du jeu de démo.
+- Ce qui serait changé selon le résultat (taille des lots de textes, nombre de fils d'ONNX Runtime),
+  et comment on le vérifierait.
+
+**C. Les petits défauts de la chaîne** (reports 2 à 5).
+- Le déclencheur : la piste est un complément de la collecte qui nomme deux fois la chaîne
+  (`OnSuccess=` et `OnFailure=`). Quel correctif, et quel fichier que root lit change ?
+- La ligne « résident maximal » : une unité, un libellé juste.
+- L'arrêt pendant la conclusion : ignorer les signaux, ou protéger la conclusion ?
+- `horaire.py` l. 131 et 211 : la correction, et ce qu'elle change dans le journal existant.
+
+**D. Le test par changement injecté.**
+- Sur le jeu de démo, dans la CI : un fichier BDPM modifié entre dans l'archive, un passage de la
+  chaîne l'emmène jusqu'à l'index, et le test vérifie l'événement, le silver, le fragment et le délai.
+- Sans réseau, et dans le temps de la CI.
+
+**E. L'ADR 0003.**
+- Ce que montrent les versions de `CIS_CIP_Dispo_Spec.txt` archivées depuis le 24/10 : combien de
+  lignes disparues, après quel statut.
+- Ton avis : accepter l'ADR, le corriger, ou le garder « proposé » avec une nouvelle date.
+
+**F. L'API.**
+- Les points d'entrée (PRD §6.10) : questions à l'assistant, fiche médicament, état à une date, ce
+  qui a changé, fraîcheur. Ce que chacun lit, et ce qu'il rend.
+- Le comportement sans crédit ni clé : un refus clair, jamais une erreur obscure.
+- Les dépendances nouvelles, épinglées, et leur coût en mémoire.
+
+**G. L'interface Streamlit.**
+- L'assistant, le journal des changements du jour, la fraîcheur par source.
+- Ce qu'elle montre des sources, des dates et de l'instant de l'index, comme l'assistant le rend.
+
+**H. L'évaluation dans la CI, sans appel à l'API.**
+- Ce qui s'évalue sans LLM : la recherche, les refus et les abstentions décidés par des règles, la
+  vérification des citations sur des réponses enregistrées, ou autre.
+- Ce qui reste réservé à l'évaluation par beko, avec le crédit, avant le 13/01 : les questions, le
+  coût estimé (`--estimer`), le plafond.
+
+**I. Les reports de la mission 09.** Le filtre des liens par dossier et le regroupement des
+citations : dans cette mission, ou plus tard ?
+
+**J. Le découpage en paliers**, et ce que tu proposes de différent.
+
+## Décisions (sous réserve du §0)
+
+1. **La CI devient fiable avant toute autre chose** : la cause du registre traitée, puis une série de
+   runs verts sans relance.
+2. **La chaîne garde son calcul.** Seuls changent la mesure, les libellés, la conclusion d'un passage
+   et le déclencheur. Le dépôt sur le VPS attend la fusion.
+3. **Le test par changement injecté tourne dans la CI** à chaque PR.
+4. **L'API et l'interface** lisent ce qui existe, avec les règles de l'assistant (ADR 0012). Elles se
+   lancent et s'arrêtent par `make`, et la CI les démarre pour ses tests.
+5. **L'évaluation par beko**, avec le crédit, se fait au palier 4, avant le 13/01/2027.
+
+## Paliers
+
+1. **La CI fiable** (A).
+   - Le remède du registre, ses tests, et la règle A2 revue si le §0 le justifie.
+   - Rapport, commit. **beko pousse**, et la preuve se fait sur les runs de la PR, sans relance.
+2. **La chaîne** (B, C, D, E).
+   - La mesure du pic, les petits défauts, le test par changement injecté, l'ADR 0003.
+   - Les fichiers que root lirait, s'il y en a, prêts pour le contrôle de l'IeC.
+   - Rapport, commit.
+3. **L'API** (F, H).
+   - Les points d'entrée, leurs tests, l'évaluation sans appel dans la CI, les mesures de mémoire.
+   - Rapport, commit.
+4. **L'interface, puis l'évaluation par beko** (G, H).
+   - L'interface, ses tests, la démonstration courte sur le Mac.
+   - beko lance l'évaluation avec le crédit, sous le plafond. Tu cites ses résultats et son coût.
+   - Rapport, commit.
+
+Après le contrôle du palier 4, la suite est celle du circuit : relecture, `pr.md`, revue finale de
+l'IeC, fusion par beko, puis le dépôt de la chaîne sur le VPS par beko.
+
+**La mission est close** quand :
+- la CI de la PR est verte **sans relance**, sur une série de runs fixée par l'addendum ;
+- le test par changement injecté passe dans la CI ;
+- l'API et l'interface répondent sur le jeu de démo, sous 512 Mo chacune ;
+- l'évaluation de beko est faite sous le plafond, avant le 13/01/2027, ou l'IeC décide sur pièces ;
+- après la fusion, la chaîne tourne sur le VPS avec le nouveau code, vérification conforme.
+
+## Vérifications locales (à chaque palier, consignées dans le rapport)
+
+| Vérification | Commande |
+|---|---|
+| lint | `uv run ruff check .` et `uv run ruff format --check .` |
+| types | `uv run mypy src` |
+| tests ciblés | les fichiers touchés, sans services ; la suite complète se lit dans la CI |
+| aucune requête réseau dans les tests | la garde de session `tests/conftest.py::reseau_coupe`, citée |
+| simulation du `Makefile` | `make -n <cible>` pour chaque cible nouvelle ou modifiée |
+| crochets git | `sh infra/git-hooks/test-crochets.sh` |
+| shellcheck | si un `.sh` est touché |
+| YAML de la CI | si `ci.yml` est touché |
+| mémoire | le résident maximal de chaque commande nouvelle, en Mio |
+
+**Le Mac de beko chauffe vite.** Ne lance pas la suite complète ni le vrai modèle sans le dire dans
+ton message, avec la durée attendue.
+
+## Hors périmètre
+
+- L'hébergement de l'API et de l'interface, tout port ouvert sur Internet, tout nom de domaine.
+- Le changement du nom de code `pharmaflux` dans le code, les services ou les topics.
+- Les indicateurs de dépense (Lot 4) et l'observabilité (Lot 5).
+- Tout accès au VPS, et tout ce qui touche à Alamel.
+- Tout appel à l'API Claude depuis ta session, les tests ou la CI.
+- Toute requête vers la HAS, la BDPM ou data.gouv depuis ta session, les tests ou la CI.

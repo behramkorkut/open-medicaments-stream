@@ -16,7 +16,7 @@ de la commande `pharmaflux`, des services et des comptes du VPS. Les
 documents écrits avant le 22/12/2026 disent « Pharmaflux ».
 
 Projet portfolio de Behram Korkut. Le cadrage complet est dans
-[`01_Specifications/`](01_Specifications/PRD_Plateforme_Medicaments_v1.1.md)
+[`01_Specifications/`](01_Specifications/PRD_Plateforme_Medicaments_v1.2.md)
 et le point d'entrée technique dans [`docs/CONTEXTE.md`](docs/CONTEXTE.md).
 
 ## État
