@@ -5,7 +5,8 @@
 0014 · `docs/rapports/mission-10/pr.md` · `docs/relectures/mission-10/controle-iec-final.md` ·
 `CLAUDE.md` · `docs/agents/processus.md`
 **Statut :** ordre rédigé le 22/12/2026 — §0 rendu (`7200725`), tranché par l'addendum 1
-(24/12/2026, en fin d'ordre), qui déplace l'évaluation payante au palier 3
+(24/12/2026, en fin d'ordre), qui déplace l'évaluation payante au palier 3 ; addendum 2 (24/12) :
+la mission s'arrête après le palier 2, l'API et le MCP vont à la mission 12
 
 **Branche :** `mission-11-fiabiliser-puis-api`, dans `pharmaflux-codeur/` (préparée par beko avec
 `preparer-mission.sh`). Quatre paliers, chacun committé en local et contrôlé par l'IeC ; **aucun
@@ -306,3 +307,42 @@ Si le temps manque, l'interface attend ; l'évaluation, non.
 ### Ce que tu fais maintenant
 
 Le palier 1. Rapport, commit, puis tu t'arrêtes et tu le dis à l'IeC en une ligne.
+
+## Addendum 2 — la mission s'arrête après le palier 2 (24/12/2026)
+
+### La décision de beko
+
+- **L'assistant IA n'est plus développé.** Ce qui existe (missions 08 et 09) reste dans le dépôt, tel
+  quel, avec ses tests. Aucun appel à l'API Claude dans cette mission : **le budget revient à 0 $**, et
+  le crédit de beko n'est pas utilisé.
+- **La priorité devient un serveur MCP**, en mission 12. L'API en lecture partira avec lui, puisqu'il
+  la réutilisera.
+- **La mission 11 se limite donc aux paliers 1 et 2** : la CI fiable, puis la chaîne.
+
+### Ce qui tombe
+
+- Les points **F** (l'API), **G** (l'interface), **H** (l'évaluation) et **I** (les reports de la
+  mission 09) de l'addendum 1, et les paliers 3 et 4.
+- Le plafond de 20 $, la date du 08/01/2027, `budget.py` : rien ne change pour eux.
+- Le nom de la branche reste `mission-11-fiabiliser-puis-api` : on ne renomme pas une branche ouverte.
+
+### Le palier 1 : une retouche
+
+Le premier run de la série (51593400718) n'est pas rouge par le registre : `integration` est vert, avec
+**zéro réessai sur les 150 cycles**. Mais `verifier` a dépassé sa limite de 10 minutes : ses tests ont
+duré 9 min 14 s, puis le job a été coupé à 10 min 8 s, pendant le contrôle du garde-fou.
+- **La retouche** : la limite du job `verifier` passe à **15 minutes** dans `ci.yml`. Une limite trop
+  juste rendrait la CI de nouveau intermittente, ce que ce palier doit supprimer.
+- **La série recommence à zéro** après cette retouche : cinq runs complets verts de suite, chacun en
+  première tentative.
+
+### La clôture, révisée
+
+La mission est close quand :
+- la CI de la PR a fait sa série de cinq runs verts sans relance ;
+- le test par changement injecté passe dans la CI ;
+- les points B, C, D et E sont livrés et contrôlés ;
+- après la fusion, la chaîne tourne sur le VPS avec le nouveau code, vérification conforme.
+
+Après le contrôle du palier 2 : la relecture (Claude Opus 5.6), `pr.md`, la revue finale, la fusion,
+puis le dépôt sur le VPS par beko. Le PRD passera en v1.3 avec l'ordre de la mission 12.
