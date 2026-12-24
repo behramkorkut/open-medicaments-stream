@@ -119,3 +119,10 @@ Ajoutée en test permanent, comme le demande le contrôle :
 - **Avec le remède**, ce test-là passe : port différent.
 
 Trois passages de ces deux tests, et `test_bus.py` entier : 30 passés. `ruff` et `mypy src` conformes.
+
+### Après l'addendum 2 : la limite du job `verifier`
+
+Au run 51593400718 (sur `c965621`), `integration` est vert, avec zéro réessai sur les 150 cycles, mais
+`verifier` a été coupé par sa limite de 10 minutes : tests en 9 min 14 s, coupure à 10 min 8 s pendant
+le contrôle du garde-fou. La limite passe à **15 minutes** dans `ci.yml`. Le YAML est lisible
+(`ruby -ryaml`). La série de cinq runs repart à zéro après le push.
