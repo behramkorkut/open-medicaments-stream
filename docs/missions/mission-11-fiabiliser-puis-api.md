@@ -4,7 +4,8 @@
 **Réf. :** PRD v1.2 §2.2, §4 (Lot 3), §6.8, §6.10, §7.1, §7.5, §9 · ADR 0003, 0007, 0011, 0012 et
 0014 · `docs/rapports/mission-10/pr.md` · `docs/relectures/mission-10/controle-iec-final.md` ·
 `CLAUDE.md` · `docs/agents/processus.md`
-**Statut :** ordre rédigé le 22/12/2026, en attente du §0
+**Statut :** ordre rédigé le 22/12/2026 — §0 rendu (`7200725`), tranché par l'addendum 1
+(24/12/2026, en fin d'ordre), qui déplace l'évaluation payante au palier 3
 
 **Branche :** `mission-11-fiabiliser-puis-api`, dans `pharmaflux-codeur/` (préparée par beko avec
 `preparer-mission.sh`). Quatre paliers, chacun committé en local et contrôlé par l'IeC ; **aucun
@@ -198,3 +199,110 @@ ton message, avec la durée attendue.
 - Tout accès au VPS, et tout ce qui touche à Alamel.
 - Tout appel à l'API Claude depuis ta session, les tests ou la CI.
 - Toute requête vers la HAS, la BDPM ou data.gouv depuis ta session, les tests ou la CI.
+
+## Addendum 1 — le §0 tranché (24/12/2026)
+
+Le §0 (`7200725`) est accepté sur presque tout. Ce qui suit fait foi là où il diffère de l'ordre.
+
+### Le modèle
+
+- **Le codeur est Claude Opus 5.5**, comme l'ordre l'écrit. beko a repassé la session sur ce modèle le
+  24/12. Le relecteur reste **Claude Opus 5.6**.
+- Le §0 a été écrit par Opus 5.6 ; le trailer de `7200725` dit Opus 5.5. On ne réécrit pas
+  l'historique : `pr.md` le dira en une ligne.
+- **À partir de maintenant, le trailer nomme le modèle réel de la session.** Si le modèle change en
+  cours de mission, tu le signales avant ton commit suivant.
+
+### Les refus du garde-fou
+
+Tu as relancé deux lectures refusées (`docker volume ls`, `docker ps` dans un `sh -c`) sous une autre
+forme. **Ce n'est pas permis**, même pour une lecture : un refus se signale, puis tu t'arrêtes sur ce
+point et tu demandes. `docker` sur le Mac touche aussi le colima où vivent les conteneurs d'Alamel.
+
+### A. Le registre : accepté (questions 2 et 3)
+
+- **Le remède** : `Connection: close` sur la recherche qui peut rendre 404 (`_identifiant_de`), avec le
+  test sans service décrit au §0. Mesure aussi les `DELETE` au palier 1, comme tu l'as prévu.
+- **La règle A2 reste stricte, sans exception.** Le test de reproduction devient une exigence :
+  150 cycles, zéro réessai. Ses topics s'effacent en fin de session.
+- **La preuve : cinq runs complets verts de suite, chacun en première tentative.** Relancer un run vert
+  pour allonger la série est permis. **Un run rouge remet le compte à zéro**, et sa cause est lue avant
+  tout autre run, même si elle est ailleurs.
+- L'IeC a lu les quatre échecs du dernier commit de la mission 10 (11-12/12) : chaque fois, c'est
+  `POST …/versions` qui tombe, au 2ᵉ essai réussi. Ça concorde avec ta cause. Les journaux plus anciens
+  ne sont pas nécessaires : la série de cinq runs fait la preuve.
+
+### B. Le pic du 09/12 : accepté (question 4)
+
+- La mesure : le maximum (`ru_maxrss`) à chaque ligne d'avancée, et une ligne juste après le chargement
+  du modèle.
+- Le rejeu : un job de la CI **lancé à la demande, jamais bloquant**, sous `systemd-run` avec les
+  limites de l'unité. Seules les longueurs en jetons des 159 textes vont dans git ; les textes viennent
+  du jeu de démo. Une série, puis tu conclus.
+- **Ce qui changerait le calcul** (taille des lots, nombre de fils) reste une question à l'IeC, avec
+  le rejeu avant et après et les vecteurs comparés au cache.
+
+### C. Les petits défauts : acceptés (question 5)
+
+- **Le déclencheur** se lit dans le manifeste. Aucun fichier que root lit ne change.
+- La ligne « résident maximal » passe en Mio, avec « processus principal » et « fragments ».
+- Les signaux sont ignorés dès la dernière étape finie, et le délai des appels à Qdrant de la conclusion
+  passe à 5 s. Un test envoie SIGTERM pendant la conclusion.
+- `horaire.py` l. 131 et 211 : comme au §0. Aucune ligne du journal existant n'est réécrite.
+
+### D. Le test par changement injecté : accepté
+
+Comme au §0 : la vraie collecte avec un transport simulé, le changement de LARIAM 250 mg, les cinq
+vérifications. **Le délai est affiché, jamais comparé à un seuil.** Le changement reste dans le test,
+jamais dans `demo/`.
+
+### E. L'ADR 0003 : corriger, puis accepter (question 6)
+
+L'unité devient le médicament (CIS). Le critère d'origine reste écrit, avec la raison de son
+remplacement. Tu refais le compte au palier 2, sur la copie rafraîchie par beko. Rien ne change au
+calcul ni à la phrase de l'assistant.
+
+### F et G. L'API et l'interface : acceptées (questions 7 et 8)
+
+- La fiche de `GET /medicaments/{cis}` vient des fragments de l'index, et non du gold.
+- **Les appels payants sont fermés par défaut** : seule l'option `--appels-payants`, lancée par beko,
+  les ouvre. Une requête venue d'une autre origine est refusée. Un seul appel à l'assistant à la fois.
+- `fastapi`, `uvicorn` et `streamlit` vont dans un groupe de dépendances à part, épinglé, que le VPS
+  n'installe pas. Leur mémoire est mesurée, l'API et l'interface sous 512 Mo chacune.
+- L'interface n'appelle que l'API, et dit **OpenMedicamentsStream**.
+
+### H. L'évaluation : acceptée (question 9)
+
+- **Dans la CI, sans appel** : les 33 décisions par règle, la recherche (voie lexicale sur le jeu, hybride
+  sur l'index réduit), et le contrôle des 111 réponses enregistrées en fixture. Une fixture périmée se
+  détecte par son empreinte.
+- **Par beko** : **plafond de 20 $, confirmé par beko le 24/12.** `budget.py` passe à la mission 11 et à
+  20 $. La grille de prix est revérifiée dans la documentation d'Anthropic et citée avec sa date.
+  `--estimer` fait foi avant tout appel.
+
+### I. Les reports de la mission 09 : acceptés au palier 3
+
+Les questions qui mesurent le filtre des liens sont écrites et figées **avant** le code.
+
+### J. Le découpage : accepté (question 10)
+
+| Palier | Contenu |
+|---|---|
+| 1 | A |
+| 2 | B, C, D, E |
+| 3 | F, H, I, puis **l'évaluation par beko, au plus tard le 08/01/2027** |
+| 4 | G, la démonstration courte |
+
+Si le temps manque, l'interface attend ; l'évaluation, non.
+
+### Les commandes pour beko
+
+- **Avant le palier 2**, la copie de l'archive, depuis `pharmaflux` (le script corrigé est sur `main`) :
+  `sh infra/planification/rapatrier.sh --simuler vps1 ~/pharmaflux-data`, puis sans `--simuler`.
+- **Quand tu veux**, l'heure de ta connexion au VPS le 09/12, à rapprocher du pic de 00:17 UTC :
+  `ssh vps1 'sudo journalctl -u ssh --since "2026-12-08 23:00" --until "2026-12-09 01:30" --no-pager | grep -i accepted'`.
+  Masque l'adresse avant de la coller.
+
+### Ce que tu fais maintenant
+
+Le palier 1. Rapport, commit, puis tu t'arrêtes et tu le dis à l'IeC en une ligne.
