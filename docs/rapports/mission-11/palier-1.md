@@ -108,3 +108,14 @@ Après ton push, la série : cinq runs complets verts de suite, chacun en premi�
 un run vert est permis. **Un run rouge remet le compte à zéro**, et sa cause est lue avant tout autre
 run. Dans le journal du job `integration`, cherche la ligne « connexions fermées par le registre » :
 c'est la mesure des `DELETE`.
+
+### Après le contrôle : la contre-épreuve
+
+Ajoutée en test permanent, comme le demande le contrôle :
+`test_contre_epreuve_sans_le_remede_l_enregistrement_reprend_la_connexion`. Il retire `FERMER` par
+`monkeypatch`, et vérifie que l'enregistrement repart alors sur la connexion de la recherche.
+- **Sur le défaut**, il établit le cas où `test_l_enregistrement_part_sur_une_connexion_neuve…`
+  échoue : même port pour la recherche et l'enregistrement.
+- **Avec le remède**, ce test-là passe : port différent.
+
+Trois passages de ces deux tests, et `test_bus.py` entier : 30 passés. `ruff` et `mypy src` conformes.

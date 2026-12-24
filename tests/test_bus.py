@@ -981,6 +981,21 @@ def test_l_enregistrement_part_sur_une_connexion_neuve_apres_la_recherche(
     assert port_versions != port_recherche, "une connexion neuve après la recherche"
 
 
+def test_contre_epreuve_sans_le_remede_l_enregistrement_reprend_la_connexion(
+    registre_local: tuple[str, type[_RegistreLocal]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """La contre-épreuve (contrôle du palier 1) : sans ``Connection: close``, l'enregistrement
+    repart sur la connexion de la recherche qui a rendu 404, celle que Redpanda ferme sans le
+    dire. Le test précédent détecte donc bien le défaut : il échouerait sans le remède."""
+    monkeypatch.setattr(registre, "FERMER", {})
+    url, serveur = registre_local
+    with Registre(url) as r:
+        r.enregistrer("s", {"type": "object"})
+    (port_recherche, _, recherche), (port_versions, _, versions) = serveur.requetes
+    assert (recherche, versions) == ("/subjects/s", "/subjects/s/versions")
+    assert port_versions == port_recherche, "sans le remède, la connexion fautive resservirait"
+
+
 def test_aucun_reessai_quand_le_registre_ferme_sans_le_dire(
     registre_local: tuple[str, type[_RegistreLocal]],
 ) -> None:
