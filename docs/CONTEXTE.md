@@ -142,7 +142,10 @@ Détail et chiffres : `docs/rapports/mission-00/points-a-trancher.md`.
   l'événement et du message en échec, un sujet par topic,
   `BACKWARD_TRANSITIVE`, historique du dépôt enregistré avant le courant ;
   l'identifiant voyage dans l'en-tête, et un même contenu a le même
-  identifiant sur tous les sujets.
+  identifiant sur tous les sujets. Un appel coupé sans réponse est réessayé
+  deux fois ; un appel qui peut rendre 404 envoie `Connection: close`, parce
+  que le registre ferme sans le dire la connexion d'une recherche qui rend
+  404 (mission 11). Dans les tests d'intégration, aucun réessai n'est permis.
 - **`pharmaflux publier`** (`bus/publication.py`) : fichiers dans l'ordre,
   `publication.json` (sha256 des octets publiés, comptes) écrit après
   l'accusé de réception de chaque fichier ; `--reprendre` ne publie que les

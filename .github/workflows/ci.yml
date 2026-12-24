@@ -108,10 +108,12 @@ jobs:
         run: uv run pharmaflux schemas enregistrer
 
       # Mission 07 (A) : le registre coupait parfois un POST …/versions sans réponse ni ligne
-      # au journal. Ses loggers passent en debug jusqu'à l'arrêt du courtier, par l'API
-      # d'administration (le compose du Mac ne change pas), pour que la prochaine coupure soit
-      # écrite. Le client réessaie (deux fois, horodaté) ; un réessai pendant les tests fait
-      # échouer la session, sauf dans le test de reproduction, qui en affiche le nombre.
+      # au journal. Mission 11 (§0 A) : il ferme sans le dire la connexion d'une recherche qui
+      # rend 404, et le client abandonne désormais lui-même ces connexions. Ses loggers passent
+      # en debug jusqu'à l'arrêt du courtier, par l'API d'administration (le compose du Mac ne
+      # change pas), pour qu'une autre coupure soit écrite. Le client réessaie (deux fois,
+      # horodaté) ; un seul réessai pendant les tests fait échouer la session, sans exception :
+      # le test de reproduction (150 cycles) en exige zéro.
       - name: Journal du registre en debug (diagnostic d'une coupure)
         run: >-
           docker compose -p pharmaflux exec -T redpanda

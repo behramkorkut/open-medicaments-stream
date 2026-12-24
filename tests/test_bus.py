@@ -11,9 +11,13 @@ import calendar
 import hashlib
 import json
 import re
+import threading
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import ClassVar
 
 import httpx
 import pytest
@@ -880,3 +884,116 @@ def test_commandes_publier_et_schemas_enregistrer(
 
 def _refuser(_: httpx.Request) -> httpx.Response:
     raise httpx.ConnectError("connexion refusée")
+
+
+# --- registre : la connexion fermée après un 404 (mission 11, §0 A) ---------------------------
+
+
+def test_seuls_les_appels_qui_peuvent_rendre_404_demandent_connection_close() -> None:
+    """Le registre ferme sans le dire la connexion d'une recherche qui rend 404 (mission 11) :
+    chaque appel qui peut rendre 404 la ferme lui-même ; la règle et l'enregistrement, qui
+    n'en rendent pas, gardent la connexion."""
+    simule = RegistreSimule()
+    vus: list[tuple[str, str, bool]] = []
+
+    def noter(requete: httpx.Request) -> httpx.Response:
+        fermee = requete.headers.get("connection") == "close"
+        vus.append((requete.method, requete.url.path, fermee))
+        return simule.transport().handle_request(requete)
+
+    with Registre("http://registre.test", httpx.MockTransport(noter)) as r:
+        enregistrer_tout(r, [PRESENTATIONS])
+        r.identifiant(registre.sujet(env.nom_topic(PRESENTATIONS)))
+        r.supprimer("absent")
+    gardees = {(m, c) for m, c, f in vus if not f}
+    assert {m for m, _ in gardees} == {"PUT", "POST"}
+    assert all(c.startswith("/config/") or c.endswith("/versions") for _, c in gardees)
+    fermees = {(m, c.split("/")[1], c.endswith("/versions")) for m, c, f in vus if f}
+    assert fermees == {
+        ("POST", "subjects", False),  # la recherche : le 404 que Redpanda ferme sans le dire
+        ("POST", "compatibility", False),
+        ("GET", "subjects", False),  # …/versions/latest
+        ("DELETE", "subjects", False),
+    }
+
+
+class _RegistreLocal(BaseHTTPRequestHandler):
+    """Un registre réduit, sur une vraie prise locale, qui note la connexion de chaque requête.
+
+    Comme celui de Redpanda : après le 404 d'une recherche, il ferme la connexion sans
+    ``Connection: close`` quand ``fermer_sans_dire`` est vrai ; sinon, il la garderait ouverte.
+    """
+
+    protocol_version = "HTTP/1.1"
+    requetes: ClassVar[list[tuple[int, str, str]]] = []  # (port du client, méthode, chemin)
+    fermer_sans_dire: ClassVar[bool] = False
+
+    def log_message(self, *_: object) -> None:  # le journal du serveur reste muet
+        pass
+
+    def _repondre(self, statut: int, corps: object) -> None:
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        type(self).requetes.append((self.client_address[1], self.command, self.path))
+        donnees = json.dumps(corps).encode()
+        self.send_response(statut)
+        self.send_header("Content-Type", registre.TYPE_CONTENU)
+        self.send_header("Content-Length", str(len(donnees)))
+        self.end_headers()
+        self.wfile.write(donnees)
+
+    def do_PUT(self) -> None:
+        self._repondre(200, {"compatibility": "BACKWARD_TRANSITIVE"})
+
+    def do_POST(self) -> None:
+        if self.path.endswith("/versions"):
+            self._repondre(200, {"id": 1})
+            return
+        self._repondre(404, {"error_code": 40401, "message": "Subject not found."})
+        if type(self).fermer_sans_dire and self.path.startswith("/subjects/"):
+            self.close_connection = True  # la prise se ferme, sans l'annoncer
+
+
+@pytest.fixture
+def registre_local() -> Iterator[tuple[str, type[_RegistreLocal]]]:
+    classe = type("RegistreLocal", (_RegistreLocal,), {"requetes": [], "fermer_sans_dire": False})
+    serveur = ThreadingHTTPServer(("127.0.0.1", 0), classe)
+    fil = threading.Thread(target=serveur.serve_forever, daemon=True)
+    fil.start()
+    try:
+        yield f"http://127.0.0.1:{serveur.server_address[1]}", classe
+    finally:
+        serveur.shutdown()
+        serveur.server_close()
+
+
+def test_l_enregistrement_part_sur_une_connexion_neuve_apres_la_recherche(
+    registre_local: tuple[str, type[_RegistreLocal]],
+) -> None:
+    """Même quand le serveur garderait la connexion, ``POST …/versions`` ne la reprend pas à la
+    recherche qui a rendu 404 : la connexion fautive ne sert jamais à l'appel suivant."""
+    url, serveur = registre_local
+    with Registre(url) as r:
+        assert r.enregistrer("s", {"type": "object"}).identifiant == 1
+    (recherche, port_recherche), (versions, port_versions) = [
+        ((m, c), p) for p, m, c in serveur.requetes
+    ]
+    assert recherche == ("POST", "/subjects/s") and versions == ("POST", "/subjects/s/versions")
+    assert port_versions != port_recherche, "une connexion neuve après la recherche"
+
+
+def test_aucun_reessai_quand_le_registre_ferme_sans_le_dire(
+    registre_local: tuple[str, type[_RegistreLocal]],
+) -> None:
+    """La signature de Redpanda (mission 11) : la connexion fermée sans un mot après le 404 de
+    la recherche. Cinquante enregistrements de suite passent sans un seul réessai."""
+    url, serveur = registre_local
+    serveur.fermer_sans_dire = True
+    with Registre(url) as r:
+        for rang in range(50):
+            sujet_ = f"s{rang}"
+            r.poser_compatibilite(sujet_)
+            assert r.compatible(sujet_, {"type": "object"})
+            assert r.enregistrer(sujet_, {"type": "object"}).nouveau
+        assert r.reessais == 0
+    assert registre.REESSAIS == []
+    assert sum(chemin.endswith("/versions") for _, _, chemin in serveur.requetes) == 50

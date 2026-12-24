@@ -984,3 +984,16 @@ installé par beko le 15/11. Le premier passage horaire part à 19:17 UTC.
 - **La relecture 2** est CONFORME sur `6696b6b`. Un test de plus couvre un VPS qui ne répond pas à la
   lecture de la date.
 - **La description de la PR** : `docs/rapports/mission-10/pr.md`.
+
+**Mission 11, le §0 et le palier 1 : le registre de schémas** (23-24/12).
+
+- **La cause des coupures du registre est trouvée.** Après un 404 à `POST /subjects/<sujet>`, la
+  recherche d'un schéma sur un sujet neuf, Redpanda ferme la connexion sans le dire. L'appel suivant,
+  `POST …/versions`, partait parfois dessus quand la machine était chargée. Mesuré sur le Mac au §0 :
+  7 coupures sur 296 cycles sans remède, aucune sur 176 avec.
+- **Le remède** : chaque appel du client qui peut rendre 404 envoie `Connection: close`.
+- **La règle A2 reste stricte, sans exception.** Le test de reproduction passe à 150 cycles et exige
+  zéro réessai. Ses derniers topics s'effacent en fin de session.
+- **Une mesure à chaque CI** : après quels appels le registre ferme la connexion, `DELETE` compris.
+- **La preuve** : cinq runs complets verts de suite, chacun en première tentative (addendum 1).
+- **Le détail** : `docs/rapports/mission-11/points-a-trancher.md` et `palier-1.md`.

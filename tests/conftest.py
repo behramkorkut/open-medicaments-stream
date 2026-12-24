@@ -345,7 +345,8 @@ def pytest_sessionfinish(session: pytest.Session) -> None:
     """Un réessai du registre pendant les tests d'intégration fait échouer la session (A2).
 
     Le réessai protège la chaîne réelle ; dans les tests, il cacherait une nouvelle cause de
-    coupure. Seul le test de reproduction, dont c'est l'objet, retire les siens du décompte.
+    coupure. Depuis la mission 11 (addendum 1, A), sans aucune exception : le test de
+    reproduction exige lui aussi zéro réessai.
     """
     if not registre_module.REESSAIS:
         return

@@ -25,6 +25,14 @@ réponse, même 5xx, n'est jamais réessayée, ni un délai dépassé : c'est un
 fait du registre, pas une coupure. Chaque réessai écrit une ligne horodatée
 sur la sortie d'erreur et s'ajoute à ``REESSAIS``, que les tests
 d'intégration exigent vide.
+
+**La cause des coupures** (mission 11, §0 A) : après un 404 à la recherche d'un schéma
+(``POST /subjects/<sujet>``), le registre ferme la connexion sans le dire (ni
+``Connection: close``, ni délai). L'appel suivant du client, ``POST …/versions``, partait sur
+cette connexion quand la fermeture arrivait trop tard. Chaque appel qui peut rendre 404
+(``absent_ok``) demande donc lui-même ``Connection: close`` : la connexion est abandonnée des
+deux côtés, et l'appel suivant en ouvre une neuve. Le réessai reste pour la chaîne ; dans les
+tests, aucun ne doit servir.
 """
 
 from __future__ import annotations
@@ -52,6 +60,9 @@ SCHEMA_ECHEC = "echec.v1.schema.json"
 DELAI_S = 10.0
 ATTENTES_S = (0.2, 0.8)  # avant le 2ᵉ et le 3ᵉ essai ; trois essais en tout
 SANS_REPONSE = (httpx.RemoteProtocolError, httpx.ConnectError, httpx.ReadError, httpx.WriteError)
+# Sur un appel qui peut rendre 404 : le registre ferme parfois la connexion après ce 404 sans
+# l'annoncer (mission 11), et elle ne doit pas servir à l'appel suivant.
+FERMER = {"Connection": "close"}
 
 # Les lignes des réessais qui ont servi dans ce processus (``schemas enregistrer`` en donne le
 # total, la session des tests d'intégration échoue s'il en reste).
@@ -194,7 +205,7 @@ class Registre:
     def _appeler(
         self, methode: str, chemin: str, corps: object | None = None, *, absent_ok: bool = False
     ) -> dict[str, object] | None:
-        reponse = self._envoyer(methode, chemin, corps)
+        reponse = self._envoyer(methode, chemin, corps, fermer=absent_ok)
         if absent_ok and reponse.status_code == 404:
             return None
         if reponse.status_code >= 400:
@@ -207,11 +218,17 @@ class Registre:
             raise RegistreIndisponible(f"{methode} {self.url}{chemin} : réponse non JSON") from exc
         return brut if isinstance(brut, dict) else {"valeur": brut}
 
-    def _envoyer(self, methode: str, chemin: str, corps: object | None) -> httpx.Response:
-        """La réponse du registre, après au plus deux réessais d'un appel coupé sans réponse."""
+    def _envoyer(
+        self, methode: str, chemin: str, corps: object | None, *, fermer: bool = False
+    ) -> httpx.Response:
+        """La réponse du registre, après au plus deux réessais d'un appel coupé sans réponse.
+
+        ``fermer`` : la connexion ne resservira pas après cet appel (``Connection: close``).
+        """
+        en_tetes = FERMER if fermer else None
         for essai in range(len(ATTENTES_S) + 1):
             try:
-                return self._client.request(methode, chemin, json=corps)
+                return self._client.request(methode, chemin, json=corps, headers=en_tetes)
             except SANS_REPONSE as exc:
                 if essai == len(ATTENTES_S):
                     raise RegistreIndisponible(
