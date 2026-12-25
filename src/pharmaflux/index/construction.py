@@ -23,7 +23,7 @@ import sqlite3
 import subprocess
 import sys
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -100,15 +100,24 @@ class Cache:
 
 
 def vecteurs_de(
-    encodeur: Encodeur, cache: Cache, fragments: Sequence[dict[str, Any]]
+    encodeur: Encodeur,
+    cache: Cache,
+    fragments: Sequence[dict[str, Any]],
+    avant_encodage: Callable[[], None] | None = None,
 ) -> tuple[list[Vecteurs], int]:
-    """Le vecteur de chaque fragment, du cache ou de l'encodeur ; et combien ont été encodés."""
+    """Le vecteur de chaque fragment, du cache ou de l'encodeur ; et combien ont été encodés.
+
+    ``avant_encodage`` est appelé juste avant l'encodeur, seulement s'il y a quelque chose à
+    encoder (la mise à jour y charge le modèle et écrit une ligne, mission 11).
+    """
     empreintes = [str(f["empreinte_texte"]) for f in fragments]
     connus = cache.lire(sorted(set(empreintes)))
     a_encoder = {
         e: f["texte"] for e, f in zip(empreintes, fragments, strict=True) if e not in connus
     }
     if a_encoder:
+        if avant_encodage is not None:
+            avant_encodage()
         nouveaux = encodeur.passages(list(a_encoder.values()))
         calcules = dict(zip(a_encoder, nouveaux, strict=True))
         cache.ecrire(calcules)
@@ -435,6 +444,17 @@ LOT_POINTS = LOT  # points écrits, ou retirés, par requête (mise à jour)
 OCTETS_PAR_MIO = 1 << 20
 
 
+def maximum_mio() -> int:
+    """Le résident maximal de ce processus depuis son départ (``ru_maxrss``), en Mio.
+
+    Il ne décroît jamais : la première ligne d'avancée où il saute situe un pic (mission 11, B).
+    """
+    import resource
+
+    octets = 1 if sys.platform == "darwin" else 1024  # ru_maxrss : octets sur macOS, Kio sous Linux
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * octets // OCTETS_PAR_MIO
+
+
 def resident_courant_mio() -> int:
     """Le résident de ce processus en Mio, maintenant (Linux) ; ailleurs, son maximum."""
     try:
@@ -491,8 +511,16 @@ class _Avancee:
         self.journal(
             f"mise à jour, {phase} : CIS {self.cis}/{self.touches} ; {c['encodes']} encodé(s),"
             f" {c['ajoutes'] + c['remplaces']} écrit(s), {c['retires']} retiré(s) ;"
-            f" résident {resident_courant_mio()} Mio"
+            f" résident {resident_courant_mio()} Mio, maximum {maximum_mio()} Mio"
         )
+
+    def modele_charge(self) -> None:
+        """La ligne d'après le chargement du modèle, avant son premier texte (mission 11, B)."""
+        if self.journal is not None:
+            self.journal(
+                f"mise à jour, modèle chargé : résident {resident_courant_mio()} Mio,"
+                f" maximum {maximum_mio()} Mio"
+            )
 
 
 def mettre_a_jour(
@@ -589,17 +617,30 @@ def _encoder_d_abord(
     """
     lot: list[dict[str, Any]] = []
     dernier = None
+    charge = False
+
+    def charger() -> None:
+        """Avant le premier texte à encoder : le modèle chargé seul, puis sa ligne (un
+        encodeur sans modèle à charger n'en écrit pas)."""
+        nonlocal charge
+        if not charge:
+            charge = True
+            preparer = getattr(encodeur, "preparer", None)  # l'encodeur de test n'en a pas
+            if preparer is not None:
+                preparer()
+                avancee.modele_charge()
+
     for fragment in fragments.lire():
         if fragment["code_cis"] != dernier:
             dernier = fragment["code_cis"]
             avancee.cis += 1
         lot.append({"empreinte_texte": fragment["empreinte_texte"], "texte": fragment["texte"]})
         if len(lot) == LOT_TEXTES:
-            avancee.comptes["encodes"] += vecteurs_de(encodeur, cache, lot)[1]
+            avancee.comptes["encodes"] += vecteurs_de(encodeur, cache, lot, charger)[1]
             avancee.ligne("encodage")
             lot = []
     if lot:
-        avancee.comptes["encodes"] += vecteurs_de(encodeur, cache, lot)[1]
+        avancee.comptes["encodes"] += vecteurs_de(encodeur, cache, lot, charger)[1]
     avancee.ligne("encodage")
 
 

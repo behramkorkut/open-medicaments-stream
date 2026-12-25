@@ -1,6 +1,7 @@
 # ADR-0003 — Disponibilité : une ligne qui disparaît est une fin de publication, pas une remise à disposition
 
-**Statut :** **proposé**, à revoir au plus tard le **07/12/2026** · **Date :** 2026-10-26 · **Mission :** 01
+**Statut :** **accepté**, corrigé par la mission 11 (25/12/2026) ; proposé le 26/10/2026, à revoir
+avant le 07/12/2026, revu en retard · **Date :** 2026-10-26 · **Missions :** 01, 11
 **Remplace / remplacé par :** —
 
 ## Contexte
@@ -25,11 +26,11 @@ observée.
 daté). Une ligne qui disparaît est une fin de publication de la fiche par
 l'ANSM**, qui survient après une remise (la ligne 4 reste un temps puis
 part), après un arrêt de commercialisation, ou par retrait ou correction de
-la fiche ; ce n'est pas, en règle, une remise à disposition. L'entité
-suivie est la **fiche** (CIS, CIP13, lien ANSM), comparée ligne à ligne.
-Tant que cet ADR est « proposé », l'assistant (Lot 3) dit d'une ligne
-disparue : « la fiche n'est plus publiée par l'ANSM depuis le <date> », sans
-affirmer de remise à disposition.
+la fiche ; ce n'est pas, en règle, une remise à disposition. Le Lot 1
+compare ligne à ligne (CIS, CIP13, lien ANSM) ; **la disparition qui a un
+sens se compte par médicament (CIS)** (révision de la mission 11, plus bas).
+L'assistant (Lot 3) dit d'une ligne disparue : « la fiche n'est plus publiée
+par l'ANSM depuis le <date> », sans affirmer de remise à disposition.
 
 **Méthode d'observation**, sur les archives successives, par fiche :
 (a) combien de lignes passent par le statut 4 avant de disparaître, et
@@ -46,6 +47,48 @@ directement d'un statut 1 ou 2, la lecture du PRD v0.1 reprend du poids
 (la fin de la situation ne serait pas toujours publiée) et l'ADR est
 réécrit, avec une règle d'inférence prudente et datée.
 
+## Révision de la mission 11 (25/12/2026)
+
+**Les observations**, sur la copie de l'archive du Mac : 7 versions du fichier,
+du 24/10 au 24/12/2026, de 703 à 733 lignes.
+
+| On compte… | Disparues | Après un statut 4 | Après un statut 3 | Directement depuis 1 ou 2 |
+|---|---|---|---|---|
+| la ligne (CIS, CIP13, lien), comme le critère d'origine | 60 | 29 (48 %) | 0 | 31 (52 %) |
+| la fiche (le lien ANSM) | 36 | 26 (72 %) | 0 | 10 (28 %) |
+| **le médicament (CIS)** | **34** | **27 (79 %)** | 0 | **7 (21 %)** |
+
+- **La ligne compte mal.** 24 des 31 départs directs de lignes concernent un médicament toujours
+  signalé à la version suivante, sous une autre ligne : ce sont des fiches réécrites (un CIP13
+  ajouté ou retiré, un lien changé), pas des fins.
+- **Une ligne au statut 4 reste au moins six mois** : de 184 à 397 jours après sa date de début,
+  médiane 211. Une remise quitte le fichier longtemps après avoir eu lieu.
+- **Un cas éclaire la règle.** Le trandolapril 2 mg (CIS 62961098) part le 09/12 depuis une
+  tension d'approvisionnement, puis **revient le 16/12** avec une remise à disposition datée du
+  04/12. L'ANSM a donc retiré la tension avant de publier la remise. Si l'on avait lu la
+  disparition comme une remise, on aurait eu raison par hasard ; on l'aurait affirmé une semaine
+  avant la source.
+- **Sept médicaments ont quitté le fichier sans remise annoncée**, et aucun autre n'est revenu.
+
+**Le critère d'origine n'est pas atteint** : trente disparitions au moins, dont quatre sur cinq
+après un statut 4 ou 3. Compté par ligne, 48 % seulement ; compté par médicament, 79 %, pour
+80 % demandés.
+
+**Ce qui change.**
+- **L'unité devient le médicament (CIS).** Une ligne remplacée par une autre du même CIS n'est
+  pas une fin de publication : le critère d'origine mêlait les fins et les réécritures.
+- **« Après une remise ou un arrêt » devient un constat chiffré**, pas une règle : 27 sur 34.
+- **La règle est gardée, et elle sort renforcée** : une disparition n'est jamais lue comme une
+  remise à disposition. Le trandolapril montre que la disparition peut précéder la remise
+  publiée ; les sept départs directs, qu'elle peut n'en avoir aucune.
+- **Rien ne change au calcul** (événements, silver, gold, index), ni à la phrase de l'assistant.
+
+**Pourquoi l'accepter malgré le critère manqué** : le critère devait départager deux lectures.
+Les observations ne soutiennent pas la lecture du PRD v0.1 (« remise probable ») : une
+disparition sur cinq n'a pas de remise du tout, et la seule qui en a eu une l'a eue après coup.
+Elles confirment la lecture prudente, qui ne déduit rien. Rester « proposé » attendrait un
+chiffre qui ne changerait pas la décision.
+
 ## Conséquences
 
 - Le Lot 1 émet un événement `supprimee` daté pour une fiche disparue, sans
@@ -53,9 +96,11 @@ réécrit, avec une règle d'inférence prudente et datée.
 - Le Lot 3 ne répond jamais « remis à disposition » à partir d'une
   disparition ; il cite le dernier statut publié et sa date.
 - À surveiller : les quatre mesures ci-dessus, relevées au plus tard le
-  07/12/2026 par l'IeC ou le codeur, avec les archives alors disponibles
-  (environ six semaines, soit quelques dizaines de transitions si le
-  fichier change toutes les semaines).
+  07/12/2026 par l'IeC ou le codeur. **Relevées le 25/12/2026** par la
+  mission 11 (la révision plus haut) ; le fichier a changé six fois en deux
+  mois, et non chaque semaine.
+- À surveiller ensuite : un médicament qui revient après une disparition, et
+  avec quel statut (un seul cas en deux mois).
 
 ## Options écartées
 
@@ -67,6 +112,8 @@ réécrit, avec une règle d'inférence prudente et datée.
 
 ## Références
 
-PRD v0.2 §6.3, §9 (risque « sens d'une disparition ») · ordre de mission 01
+PRD v0.2 §6.3, §9 (risque « sens d'une disparition ») · ordre de mission 11,
+addendum 1 (E) · `docs/rapports/mission-11/points-a-trancher.md` (E) et
+`palier-2.md` · ordre de mission 01
 (§0 E, question 3 ; addendum 1) · `docs/rapports/mission-01/points-a-trancher.md`
 (E) · `docs/donnees/bdpm.disponibilite.md` · `docs/donnees/README.md`.

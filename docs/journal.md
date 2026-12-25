@@ -997,3 +997,20 @@ installé par beko le 15/11. Le premier passage horaire part à 19:17 UTC.
 - **Une mesure à chaque CI** : après quels appels le registre ferme la connexion, `DELETE` compris.
 - **La preuve** : cinq runs complets verts de suite, chacun en première tentative (addendum 1).
 - **Le détail** : `docs/rapports/mission-11/points-a-trancher.md` et `palier-1.md`.
+
+**Mission 11, le palier 2 : la chaîne** (25/12).
+
+- **La série du palier 1** : cinq runs verts de suite sur `354ecbe`, chacun en première tentative,
+  avec 150 cycles et zéro réessai à chaque fois. Le palier 1 est clos.
+- **Le pic du 09/12 (B)** : chaque ligne d'avancée de `index mettre-a-jour` donne le maximum du
+  processus, et une ligne suit le chargement du modèle. Le workflow `rejeu-pic.yml` rejoue les
+  deux appels du 09/12 sur Linux, sous les limites de l'unité, à la demande. Seules les longueurs
+  en jetons sont dans git.
+- **Les petits défauts (C)** : le déclencheur lu dans le manifeste, la ligne « résident maximal »
+  en Mio, les signaux ignorés pendant la conclusion, et les deux détails de `horaire.py`.
+- **Le changement injecté (D)** : la CI fait passer un changement de LARIAM 250 mg par la vraie
+  collecte, puis par toute la chaîne, jusqu'à ce que l'assistant fournirait au LLM.
+- **L'ADR 0003 (E)** est accepté, corrigé : la disparition se compte par médicament. 34
+  disparitions en deux mois, dont 27 après une remise (79 %). Un médicament parti le 09/12 est
+  revenu le 16/12 avec une remise datée du 04/12 : la règle prudente tient.
+- **Le détail** : `docs/rapports/mission-11/palier-2.md`.

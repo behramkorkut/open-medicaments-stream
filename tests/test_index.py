@@ -276,12 +276,13 @@ def test_construire_chercher_et_etat_en_ligne_de_commande(
     )
     assert "état au 2026-10-27T00:17:12Z" in resultat.output
     memoire = re.search(
-        r"résident maximal : encodage (\d+) Mo, fragments \(sous-processus\) (\d+) Mo",
+        r"résident maximal : processus principal (\d+) Mio, fragments \(sous-processus\)"
+        r" (\d+) Mio",
         resultat.output,
     )
     assert memoire, "chaque construction est une mesure (addendum 1 J, palier 2)"
-    # Ici, « encodage » mesure le processus de pytest, qui a aussi construit le silver du jeu :
-    # pas de seuil dans ce test, seulement la présence des deux mesures.
+    # Ici, « processus principal » mesure le processus de pytest, qui a aussi construit le
+    # silver du jeu : pas de seuil dans ce test, seulement la présence des deux mesures.
     assert int(memoire[1]) > 0 and int(memoire[2]) > 0
     etat = CliRunner().invoke(application, ["index", "etat"])
     assert etat.exit_code == 0, etat.output

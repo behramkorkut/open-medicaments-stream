@@ -221,6 +221,17 @@ jobs:
           test "$(jq -r .derniers.verification.code data/chaine/etat.json)" = 0
           test "$(grep -c '"genre": "passage"' data/chaine/chaine/passages.jsonl)" = 2
 
+      # Mission 11 (D) : un changement injecté par la vraie collecte, sur une copie du jeu
+      # (LARIAM 250 mg passe en « Remise à disposition »), puis un passage de la chaîne sur le
+      # dérivé que les étapes précédentes ont bâti. Le test vérifie l'événement, le silver,
+      # l'index, ce que l'assistant fournirait au LLM (sans appel), et affiche le délai sans le
+      # comparer à un seuil. Ici, un saut est un échec.
+      - name: Un changement injecté traverse la chaîne jusqu'à l'index
+        env:
+          PHARMAFLUX_INTEGRATION_EXIGEE: "1"
+          PHARMAFLUX_CHAINE_DERIVE: ${{ github.workspace }}/data/chaine
+        run: uv run pytest -q -rE -rs -s -m chaine
+
       # Tout le journal (--tail=100 n'avait gardé que 4 s au run de main sur 98505d3), la santé
       # de la grappe et la mémoire du conteneur, en artefact plutôt que dans le journal du job.
       - name: Diagnostic du courtier en cas d'échec

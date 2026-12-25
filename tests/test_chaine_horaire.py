@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import signal
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -33,8 +35,6 @@ VERIFICATIONS = ["verifier-bus", "silver-verifier", "index-verifier", "index-eta
 def sans_variables(monkeypatch: pytest.MonkeyPatch) -> None:
     for variable in ("PHARMAFLUX_DERIVE", "PHARMAFLUX_DATA", "PHARMAFLUX_MODELES"):
         monkeypatch.delenv(variable, raising=False)
-    for nom in horaire.VARIABLES_DECLENCHEUR.values():
-        monkeypatch.delenv(nom, raising=False)
 
 
 @pytest.fixture
@@ -132,24 +132,54 @@ def test_un_passage_a_vide_lance_les_cinq_etapes(chemins: Chemins, simulation: S
     (consigne,) = journal.lire(chemins.passages)
     assert consigne["genre"] == "passage" and consigne["issue"] == "complet"
     assert consigne["archives"] == [] and consigne["signalements"] == []
-    assert consigne["declencheur"] is None  # lancé à la main
+    assert consigne["declencheur"] is None  # aucun passage de collecte au manifeste
     assert consigne["collections_orphelines"] == []
 
 
-def test_le_declencheur_vient_de_systemd(
+def test_le_declencheur_est_le_dernier_passage_de_collecte(
     chemins: Chemins, simulation: Simulation, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Mission 11, C : systemd ne passe pas ``MONITOR_*`` (la même unité nommée par
+    ``OnSuccess=`` et ``OnFailure=``) ; le déclencheur se lit dans le manifeste, ses lignes en
+    erreur comprises. Les variables de systemd, même posées, ne sont plus lues."""
     monkeypatch.setenv("MONITOR_UNIT", "pharmaflux-collecte.service")
-    monkeypatch.setenv("MONITOR_SERVICE_RESULT", "exit-code")
-    monkeypatch.setenv("MONITOR_EXIT_STATUS", "1")
+    erreur = _ligne("20261115T011703Z", "2026-11-15T01:17:21+00:00", None, "b") | {
+        "statut": "erreur",
+        "erreur": "telechargement: délai dépassé",
+    }
+    _manifeste(
+        chemins,
+        [
+            _ligne("20261115T001703Z", "2026-11-15T00:17:20+00:00", None, "a"),
+            _ligne("20261115T011703Z", "2026-11-15T01:17:20+00:00", None, "a"),
+            erreur,
+        ],
+    )
     _passer(chemins)
     (consigne,) = journal.lire(chemins.passages)
     assert consigne["declencheur"] == {
-        "unite": "pharmaflux-collecte.service",
-        "resultat": "exit-code",
-        "statut_sortie": "1",
+        "passage_collecte": "20261115T011703Z",
+        "lignes": 2,
+        "erreurs": 1,
     }
-    assert simulation.lancees == ETAPES  # un code 1 de la collecte lance aussi la chaîne
+    assert simulation.lancees == ETAPES  # une collecte en erreur lance aussi la chaîne
+
+
+def test_le_premier_passage_compte_depuis_le_remplissage(
+    chemins: Chemins, simulation: Simulation
+) -> None:
+    """Mission 11, C (``horaire.py:131``) : une vérification entre le remplissage et le premier
+    passage horaire ne cache pas les archives arrivées avant elle."""
+    assert simulation is not None
+    journal.ajouter(chemins.passages, {"genre": "remplissage", "debut": "2026-11-15T00:00:00Z"})
+    _manifeste(
+        chemins,
+        [_ligne("20261115T001703Z", "2026-11-15T00:17:20+00:00", "bronze/a/1__x.txt.gz", "a")],
+    )
+    journal.ajouter(chemins.passages, {"genre": "verification", "debut": "2026-11-15T03:40:00Z"})
+    _passer(chemins)
+    consigne = list(journal.lire(chemins.passages))[-1]
+    assert [a["chemin_archive"] for a in consigne["archives"]] == ["bronze/a/1__x.txt.gz"]
 
 
 def test_les_archives_nouvelles_depuis_le_passage_precedent(
@@ -310,6 +340,95 @@ def test_un_passage_arrete_n_ecrit_pas_le_temoin(chemins: Chemins, simulation: S
     simulation.codes["silver"] = 1
     _passer(chemins)
     assert formats.lire(chemins.formats) is None
+
+
+def test_un_echec_circonscrit_n_ecrit_pas_le_temoin(
+    chemins: Chemins, simulation: Simulation
+) -> None:
+    """Mission 11, C (``horaire.py:211``) : complet, mais en code 1 (``publier`` 3 prouvé) ; le
+    témoin ne s'écrit qu'en code 0, comme au remplissage."""
+    chemins.evenements.mkdir(parents=True)
+    (chemins.evenements / "publication.json").write_text(
+        json.dumps({"bdpm.cis": {"f.jsonl": {"sha256": "x", "messages": 1, "echecs": 1}}}),
+        encoding="utf-8",
+    )
+    simulation.codes["publier"] = 3
+    assert _passer(chemins) == 1
+    (consigne,) = journal.lire(chemins.passages)
+    assert consigne["issue"] == "complet" and "temoin_ecrit" not in consigne
+    assert formats.lire(chemins.formats) is None
+
+
+def test_un_arret_pendant_la_conclusion_garde_la_ligne_du_passage(
+    chemins: Chemins, simulation: Simulation
+) -> None:
+    """Mission 11, C : SIGTERM après la dernière étape, pendant que la chaîne interroge Qdrant.
+    Le signal est ignoré : la conclusion finit, et le passage est écrit au journal."""
+    assert simulation is not None
+    avant = signal.getsignal(signal.SIGTERM)
+
+    def orphelines() -> list[str]:
+        os.kill(os.getpid(), signal.SIGTERM)  # l'arrêt de l'unité, pendant l'appel à Qdrant
+        return []
+
+    code = passage.derouler(
+        horaire.GENRE,
+        horaire.plan(chemins, "test"),
+        chemins,
+        ecrire=lambda _: None,
+        complements=horaire.complements(chemins),
+        conclure=horaire.conclure(chemins, "test", orphelines=orphelines),
+    )
+    assert code == 0
+    (consigne,) = journal.lire(chemins.passages)
+    assert consigne["issue"] == "complet" and consigne["collections_orphelines"] == []
+    assert signal.getsignal(signal.SIGTERM) is avant, "le gestionnaire est rendu"
+
+
+def test_contre_epreuve_sans_ignorer_les_signaux_la_ligne_est_perdue(
+    chemins: Chemins, simulation: Simulation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """La contre-épreuve du test précédent : si les signaux ne sont pas ignorés après la
+    dernière étape, l'arrêt pendant la conclusion coupe le passage et sa ligne n'est pas écrite
+    (le défaut de la mission 10)."""
+    assert simulation is not None
+    monkeypatch.setattr(etapes, "ignorer_les_signaux", lambda: None)
+
+    def orphelines() -> list[str]:
+        os.kill(os.getpid(), signal.SIGTERM)
+        return []
+
+    with pytest.raises(etapes.Interruption):
+        passage.derouler(
+            horaire.GENRE,
+            horaire.plan(chemins, "test"),
+            chemins,
+            ecrire=lambda _: None,
+            conclure=horaire.conclure(chemins, "test", orphelines=orphelines),
+        )
+    assert list(journal.lire(chemins.passages)) == []
+
+
+def test_la_conclusion_interroge_qdrant_avec_un_delai_court(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Les signaux étant ignorés pendant la conclusion, ses appels à Qdrant ont 5 s, et non 60 :
+    systemd tue l'unité 90 s après SIGTERM."""
+    from pharmaflux.index import qdrant
+
+    delais: list[float] = []
+
+    class Espion(qdrant.Qdrant):
+        def __init__(self, url: str, *args: Any, delai_s: float = qdrant.DELAI_S) -> None:
+            delais.append(delai_s)
+            super().__init__(url, *args, delai_s=delai_s)
+
+        def alias(self) -> dict[str, str]:
+            raise qdrant.QdrantIndisponible("délai dépassé")
+
+    monkeypatch.setattr(qdrant, "Qdrant", Espion)
+    assert horaire.collections_orphelines() is None
+    assert delais == [horaire.DELAI_CONCLUSION_S] == [5.0]
 
 
 def test_un_format_change_refuse_avant_toute_etape(

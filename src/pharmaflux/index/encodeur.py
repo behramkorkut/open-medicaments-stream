@@ -112,6 +112,10 @@ class E5Onnx:
         """Rend la mémoire du modèle ; il se rechargera si un texte reste à encoder."""
         self._session_ = None
 
+    def preparer(self) -> None:
+        """Charge la session tout de suite, pour mesurer le chargement à part (mission 11, B)."""
+        assert self._session is not None
+
     def passages(self, textes: Sequence[str]) -> Vecteurs:
         return self._encoder([PREFIXE_PASSAGE + t for t in textes])
 
