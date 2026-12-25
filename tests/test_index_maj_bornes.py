@@ -8,6 +8,7 @@ la reprise, donnent l'index de la reconstruction complète. Sans réseau : Qdran
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -281,3 +282,50 @@ def test_le_vrai_modele_en_lots_bornes_est_conforme_cosinus_compris(
         a = np.asarray(vecteur["dense"], np.float64)
         b = np.asarray(en_une_fois[identifiant][1]["dense"], np.float64)
         assert float(a @ b) >= construction.COSINUS_MINIMAL, identifiant
+
+
+class EncodeurCharge(EncodeurTrace):
+    """Comme ``E5Onnx`` : un modèle chargé à part par ``preparer`` (mission 11, B)."""
+
+    def preparer(self) -> None:
+        self.appels.append(("charger", 0))
+
+
+@pytest.mark.usefixtures("bornes")
+def test_les_lignes_d_avancee_situent_le_pic(
+    index_avant: QdrantSimule,  # noqa: F811
+    tmp_path: Path,
+    trace: list[tuple[str, int]],
+) -> None:
+    """Mission 11, B : une ligne juste après le chargement du modèle, avant son premier texte,
+    puis chaque ligne donne le résident courant **et** le maximum du processus, en Mio. La
+    première ligne où le maximum saute situe le pic, au chargement ou à un appel près."""
+    trace.clear()
+    lignes: list[str] = []
+    maj(index_avant, tmp_path / "travail", maj_tranche(tmp_path), EncodeurCharge(trace), lignes)
+    genres = [genre for genre, _ in trace]
+    assert genres.count("charger") == 1 and genres.index("charger") < genres.index("encoder")
+    assert lignes[0].startswith("mise à jour, modèle chargé : résident ")
+    assert sum("modèle chargé" in ligne for ligne in lignes) == 1
+    for ligne in lignes:
+        trouve = re.search(r"résident (\d+) Mio, maximum (\d+) Mio$", ligne)
+        assert trouve, ligne
+        assert int(trouve[2]) >= int(trouve[1]) > 0, ligne
+    maxima = [int(re.findall(r"maximum (\d+) Mio", ligne)[0]) for ligne in lignes]
+    assert maxima == sorted(maxima), "le maximum ne décroît jamais"
+
+
+@pytest.mark.usefixtures("bornes")
+def test_rien_a_encoder_ne_charge_pas_le_modele(
+    index_avant: QdrantSimule,  # noqa: F811
+    tmp_path: Path,
+    trace: list[tuple[str, int]],
+) -> None:
+    """Tout est au cache (la même mise à jour, rejouée) : ni chargement, ni ligne « modèle
+    chargé »."""
+    maj(index_avant, tmp_path / "travail", maj_tranche(tmp_path), EncodeurCharge(trace))
+    trace.clear()
+    lignes: list[str] = []
+    maj(index_avant, tmp_path / "travail", maj_tranche(tmp_path), EncodeurCharge(trace), lignes)
+    assert "charger" not in [genre for genre, _ in trace]
+    assert not any("modèle chargé" in ligne for ligne in lignes)

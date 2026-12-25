@@ -161,12 +161,16 @@ def derouler(
                     elif code == 2 and etape.geste:
                         arret["geste"] = etape.geste
                     break
+            # La dernière étape est rendue : un signal ne coupe plus ni la conclusion, ni la
+            # ligne du journal (mission 11, C). Les gestionnaires reviennent en fin de passage.
+            etapes.ignorer_les_signaux()
         except Interruption as exc:
             etapes.ignorer_les_signaux()
             etape_touchee = en_cours or (plan[len(faites)].nom if len(faites) < len(plan) else "")
             arret = {"etape": etape_touchee, "motif": f"passage interrompu ({exc})"}
             issue, code = INTERROMPU, 1
         except Exception as exc:
+            etapes.ignorer_les_signaux()
             etape_touchee = en_cours or (plan[len(faites)].nom if len(faites) < len(plan) else "")
             arret = {"etape": etape_touchee, "motif": f"{type(exc).__name__} : {exc}"}
             issue, code = ARRETE, 1

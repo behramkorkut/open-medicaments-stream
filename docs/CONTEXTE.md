@@ -142,7 +142,10 @@ Détail et chiffres : `docs/rapports/mission-00/points-a-trancher.md`.
   l'événement et du message en échec, un sujet par topic,
   `BACKWARD_TRANSITIVE`, historique du dépôt enregistré avant le courant ;
   l'identifiant voyage dans l'en-tête, et un même contenu a le même
-  identifiant sur tous les sujets.
+  identifiant sur tous les sujets. Un appel coupé sans réponse est réessayé
+  deux fois ; un appel qui peut rendre 404 envoie `Connection: close`, parce
+  que le registre ferme sans le dire la connexion d'une recherche qui rend
+  404 (mission 11). Dans les tests d'intégration, aucun réessai n'est permis.
 - **`pharmaflux publier`** (`bus/publication.py`) : fichiers dans l'ordre,
   `publication.json` (sha256 des octets publiés, comptes) écrit après
   l'accusé de réception de chaque fichier ; `--reprendre` ne publie que les
@@ -505,14 +508,20 @@ la demande. Aucun appel réseau vers les sources.
 - **Le code déposé.** Une version par dossier (`git archive`), et `VERSION` par
   `export-subst`. Le lien `courante` se bascule sous le verrou.
 - **Les pièges.**
-  - La ligne « résident maximal » des commandes `index` compte en Mo décimaux, et le journal en
-    Mio : 432 Mio valent 453 Mo. Son chiffre « encodage » est le maximum du processus principal
-    sur toute sa vie, écriture comprise.
+  - La ligne « résident maximal » des commandes `index` compte en Mio depuis la mission 11, comme
+    le journal ; son « processus principal » est le maximum sur toute sa vie, écriture comprise.
+    Avant, elle comptait en Mo décimaux (432 Mio s'y lisaient 453 Mo). Les lignes d'avancée de
+    `index mettre-a-jour` donnent le résident courant et le maximum, et une ligne suit le
+    chargement du modèle : le pic se situe au chargement ou à un appel près.
   - `index mettre-a-jour` encode d'abord dans le cache, rend le modèle, puis écrit, par lots bornés
     (incident du 20/11). Un pic de 499 Mio, le 09/12, reste inexpliqué
     (`docs/rapports/mission-10/pic-index-09-12.md`) : le seuil d'alerte est 450, le plafond 512.
-  - Le champ `declencheur` reste vide : systemd voit deux déclencheurs, la même collecte deux
-    fois.
+    Le workflow `rejeu-pic.yml`, lancé à la demande, le rejoue sous les limites de l'unité.
+  - Le champ `declencheur` se lit dans le manifeste depuis la mission 11 (le dernier passage de
+    collecte, ses lignes, ses erreurs) : systemd ne passe pas `MONITOR_*` à une unité nommée par
+    `OnSuccess=` et `OnFailure=`.
+  - Après la dernière étape, un passage ignore les signaux : un arrêt pendant sa conclusion ne
+    perd plus sa ligne au journal. Les appels à Qdrant de la conclusion ont 5 s.
   - Aucun nettoyage de Docker sur le VPS : le démon est partagé avec Alamel, et un nettoyage
     effacerait ses conteneurs arrêtés, ses images et ses volumes inutilisés.
 - **Sur le Mac** : plus aucun conteneur ni tâche planifiée de Pharmaflux. La démo se relance à

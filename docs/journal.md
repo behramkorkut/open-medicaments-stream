@@ -984,3 +984,33 @@ installé par beko le 15/11. Le premier passage horaire part à 19:17 UTC.
 - **La relecture 2** est CONFORME sur `6696b6b`. Un test de plus couvre un VPS qui ne répond pas à la
   lecture de la date.
 - **La description de la PR** : `docs/rapports/mission-10/pr.md`.
+
+**Mission 11, le §0 et le palier 1 : le registre de schémas** (23-24/12).
+
+- **La cause des coupures du registre est trouvée.** Après un 404 à `POST /subjects/<sujet>`, la
+  recherche d'un schéma sur un sujet neuf, Redpanda ferme la connexion sans le dire. L'appel suivant,
+  `POST …/versions`, partait parfois dessus quand la machine était chargée. Mesuré sur le Mac au §0 :
+  7 coupures sur 296 cycles sans remède, aucune sur 176 avec.
+- **Le remède** : chaque appel du client qui peut rendre 404 envoie `Connection: close`.
+- **La règle A2 reste stricte, sans exception.** Le test de reproduction passe à 150 cycles et exige
+  zéro réessai. Ses derniers topics s'effacent en fin de session.
+- **Une mesure à chaque CI** : après quels appels le registre ferme la connexion, `DELETE` compris.
+- **La preuve** : cinq runs complets verts de suite, chacun en première tentative (addendum 1).
+- **Le détail** : `docs/rapports/mission-11/points-a-trancher.md` et `palier-1.md`.
+
+**Mission 11, le palier 2 : la chaîne** (25/12).
+
+- **La série du palier 1** : cinq runs verts de suite sur `354ecbe`, chacun en première tentative,
+  avec 150 cycles et zéro réessai à chaque fois. Le palier 1 est clos.
+- **Le pic du 09/12 (B)** : chaque ligne d'avancée de `index mettre-a-jour` donne le maximum du
+  processus, et une ligne suit le chargement du modèle. Le workflow `rejeu-pic.yml` rejoue les
+  deux appels du 09/12 sur Linux, sous les limites de l'unité, à la demande. Seules les longueurs
+  en jetons sont dans git.
+- **Les petits défauts (C)** : le déclencheur lu dans le manifeste, la ligne « résident maximal »
+  en Mio, les signaux ignorés pendant la conclusion, et les deux détails de `horaire.py`.
+- **Le changement injecté (D)** : la CI fait passer un changement de LARIAM 250 mg par la vraie
+  collecte, puis par toute la chaîne, jusqu'à ce que l'assistant fournirait au LLM.
+- **L'ADR 0003 (E)** est accepté, corrigé : la disparition se compte par médicament. 34
+  disparitions en deux mois, dont 27 après une remise (79 %). Un médicament parti le 09/12 est
+  revenu le 16/12 avec une remise datée du 04/12 : la règle prudente tient.
+- **Le détail** : `docs/rapports/mission-11/palier-2.md`.

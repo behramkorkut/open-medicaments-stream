@@ -20,7 +20,9 @@ permissions:
 jobs:
   verifier:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # 15 minutes (mission 11, addendum 2) : les tests seuls ont pris 9 min 14 s au run
+    # 51593400718, et la limite de 10 a coupé le job pendant le contrôle du garde-fou.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -108,10 +110,12 @@ jobs:
         run: uv run pharmaflux schemas enregistrer
 
       # Mission 07 (A) : le registre coupait parfois un POST …/versions sans réponse ni ligne
-      # au journal. Ses loggers passent en debug jusqu'à l'arrêt du courtier, par l'API
-      # d'administration (le compose du Mac ne change pas), pour que la prochaine coupure soit
-      # écrite. Le client réessaie (deux fois, horodaté) ; un réessai pendant les tests fait
-      # échouer la session, sauf dans le test de reproduction, qui en affiche le nombre.
+      # au journal. Mission 11 (§0 A) : il ferme sans le dire la connexion d'une recherche qui
+      # rend 404, et le client abandonne désormais lui-même ces connexions. Ses loggers passent
+      # en debug jusqu'à l'arrêt du courtier, par l'API d'administration (le compose du Mac ne
+      # change pas), pour qu'une autre coupure soit écrite. Le client réessaie (deux fois,
+      # horodaté) ; un seul réessai pendant les tests fait échouer la session, sans exception :
+      # le test de reproduction (150 cycles) en exige zéro.
       - name: Journal du registre en debug (diagnostic d'une coupure)
         run: >-
           docker compose -p pharmaflux exec -T redpanda
@@ -216,6 +220,17 @@ jobs:
           test "$(jq -r '.ecarts_de_formats | length' data/chaine/etat.json)" = 0
           test "$(jq -r .derniers.verification.code data/chaine/etat.json)" = 0
           test "$(grep -c '"genre": "passage"' data/chaine/chaine/passages.jsonl)" = 2
+
+      # Mission 11 (D) : un changement injecté par la vraie collecte, sur une copie du jeu
+      # (LARIAM 250 mg passe en « Remise à disposition »), puis un passage de la chaîne sur le
+      # dérivé que les étapes précédentes ont bâti. Le test vérifie l'événement, le silver,
+      # l'index, ce que l'assistant fournirait au LLM (sans appel), et affiche le délai sans le
+      # comparer à un seuil. Ici, un saut est un échec.
+      - name: Un changement injecté traverse la chaîne jusqu'à l'index
+        env:
+          PHARMAFLUX_INTEGRATION_EXIGEE: "1"
+          PHARMAFLUX_CHAINE_DERIVE: ${{ github.workspace }}/data/chaine
+        run: uv run pytest -q -rE -rs -s -m chaine
 
       # Tout le journal (--tail=100 n'avait gardé que 4 s au run de main sur 98505d3), la santé
       # de la grappe et la mémoire du conteneur, en artefact plutôt que dans le journal du job.
