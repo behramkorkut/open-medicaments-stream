@@ -52,7 +52,8 @@ ce commit ; le rejeu, quand beko le lancera.
   de lot. Les formes de lot sont celles du VPS, le contenu ne l'est pas ;
 - **les réglages** : fils au défaut (comme le VPS) puis un fil, changés dans le seul processus de
   mesure ;
-- **le workflow** : `workflow_dispatch` seulement, jamais sur une PR. Le script tourne sous
+- **le workflow** : à la demande seulement, par l'étiquette `rejeu-pic` sur la PR ou par
+  `workflow_dispatch` après la fusion (retouche du contrôle, plus bas). Le script tourne sous
   `sudo systemd-run` avec les limites de l'unité qui comptent ici : `MemoryMax=512M`,
   `MemorySwapMax=0`, `CPUQuota=100%`, `ProtectProc=invisible`, `ProcSubset=pid`. Par défaut, 20
   processus neufs par jeu et par réglage, soit 80 chargements. Un processus tué au plafond est un
@@ -63,14 +64,21 @@ ce commit ; le rejeu, quand beko le lancera.
 sans nécessité. Un `workflow_dispatch` dans `ci.yml` aurait rendu tous ses jobs lançables à la
 main. Les actions y sont épinglées aux mêmes empreintes.
 
-**Pour beko**, après le push :
+**Pour beko**, après le push et la CI verte. Créer l'étiquette, une seule fois :
 
 ```bash
-gh workflow run rejeu-pic.yml --ref mission-11-fiabiliser-puis-api
+gh label create rejeu-pic
 ```
 
-Le résumé est à la fin du journal du job, et le détail dans l'artefact `rejeu-pic`. Je conclurai
-sur une série, selon la table du §0 B.
+puis la poser sur la PR, ce qui lance le rejeu :
+
+```bash
+gh pr edit 12 --add-label rejeu-pic
+```
+
+Pour relancer le rejeu, retirer l'étiquette, puis la remettre. Le résumé est à la fin du journal du
+job, et le détail dans l'artefact `rejeu-pic`. Je conclurai sur une série, selon la table du §0 B,
+dans `conclusion-pic.md`.
 
 ### C. Les petits défauts
 
@@ -165,3 +173,18 @@ phrase de l'assistant. Le script de compte est hors de git (`data/m11/dispo2.py`
 ### Les refus du garde-fou
 
 Aucun pendant ce palier.
+
+## Après le contrôle : la retouche de B
+
+Deux défauts relevés par le contrôle du palier 2, corrigés dans un commit :
+- **Le rejeu ne pouvait pas partir avant la fusion.** GitHub ne lance `workflow_dispatch` que pour
+  un fichier présent sur la branche par défaut. `rejeu-pic.yml` part maintenant aussi sur
+  `pull_request: types: [labeled]`, avec un `if` sur l'étiquette `rejeu-pic`. Une autre étiquette
+  donne un job sauté, qui ne bloque rien. Les répétitions valent
+  `${{ inputs.repetitions || '20' }}`, et l'en-tête du workflow dit tout cela. Les commandes de
+  beko sont plus haut, dans B.
+- **`E5Onnx.preparer()` chargeait la session dans un `assert`**, que `python -O` retire. Il la
+  charge maintenant par un `if` qui lève `ModeleIndisponible` si elle manque.
+
+Vérifications : le YAML de `rejeu-pic.yml` est lisible, `ruff` et `mypy src` conformes,
+`test_index_maj_bornes.py` et `test_rejeu_pic.py` passent (13 passés).

@@ -113,8 +113,13 @@ class E5Onnx:
         self._session_ = None
 
     def preparer(self) -> None:
-        """Charge la session tout de suite, pour mesurer le chargement à part (mission 11, B)."""
-        assert self._session is not None
+        """Charge la session tout de suite, pour mesurer le chargement à part (mission 11, B).
+
+        Le chargement est un effet de bord voulu : il ne passe pas par un ``assert``, que
+        ``python -O`` retirerait (contrôle du palier 2).
+        """
+        if self._session is None:
+            raise ModeleIndisponible("la session ONNX ne s'est pas chargée")
 
     def passages(self, textes: Sequence[str]) -> Vecteurs:
         return self._encoder([PREFIXE_PASSAGE + t for t in textes])
