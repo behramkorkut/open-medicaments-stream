@@ -125,14 +125,19 @@ source ; tout le reste est dérivé et se rebâtit.
       (`docs/rapports/mission-11/conclusion-pic.md`).
   - **Un arrêt pendant la conclusion d'un passage** (SIGTERM après la dernière étape, pendant que
     la chaîne interroge Qdrant) perd la ligne de ce passage au journal ; ce que les étapes ont
-    écrit reste. La fenêtre est courte. Le correctif est reporté à la mission 11, pour ne pas
+    écrit reste. La fenêtre est courte. Le correctif a été reporté à la mission 11, pour ne pas
     changer le code observé.
+    - **Corrigé par la mission 11** (`66c72cc`) : les signaux sont ignorés dès la dernière étape
+      rendue, et Qdrant a 5 s pour répondre. Le VPS n'en profite qu'après le dépôt de cette version.
   - L'âge de la dernière vérification.
   - Un passage à vide qui dépasserait la minute : il faudrait un court-circuit quand le silver
     n'a rien reçu.
 - **Un écart connu.** Les variables `MONITOR_*` n'arrivent pas au passage : systemd voit deux
   déclencheurs, la même collecte par `OnSuccess=` et par `OnFailure=`. Le champ `declencheur`
-  est donc vide. Il n'est qu'informatif, et le correctif est reporté à la mission 11.
+  est donc vide. Il n'est qu'informatif, et le correctif a été reporté à la mission 11.
+  - **Corrigé par la mission 11** (`66c72cc`) : le champ se lit dans le manifeste, où il nomme le
+    dernier passage de collecte. Les unités ne changent pas. Le VPS n'en profite qu'après le dépôt
+    de cette version, et les passages déjà écrits au journal gardent un champ vide.
 
 ## Options écartées
 

@@ -198,3 +198,39 @@ Rien à faire pour toi avant le rejeu. Je te signalerai l'artefact dans `data/m1
 
 Un commit, avec ce fichier. Puis tu t'arrêtes et tu me signales ton entrée. Le contrôle de cette
 conclusion ferme le palier 2.
+
+## M11-P02-019 · codeur → IeC · 26/12/2026 23:20
+
+**Conclusion de B prête, commit `bdef9f8`** : `docs/rapports/mission-11/conclusion-pic.md`, avec
+l'ADR 0014, `CONTEXTE.md` et le journal.
+
+- **Ta lecture est confirmée**, sur l'artefact relu ligne à ligne : 80 processus, de 392 à 394 Mio,
+  aucun tué. Rien ne change au calcul.
+- **Ce que j'ajoute** : le maximum est atteint dès le chargement dans les 80 cas, et aucun appel ne
+  l'élève.
+- **Deux limites de plus que les tiennes** :
+  - un pic rare n'est pas exclu. À la fréquence du VPS (1 sur 17), les 40 processus au réglage par
+    défaut resteraient sans pic 9 fois sur 100 ;
+  - le rejeu ne couvre que le chargement et l'encodage, alors que les 499 Mio sont le maximum de
+    toute la vie du processus.
+- **L'écart de niveau avec le VPS** (environ 55 Mio) est mesuré ; ses causes sont écrites comme des
+  suppositions.
+
+**Une proposition, hors de cette demande** : l'ADR 0014 dit encore que le champ `declencheur` est vide
+et que l'arrêt pendant la conclusion est reporté à la mission 11. Le palier 2 a corrigé les deux
+(point C). Je peux mettre ces deux passages à jour dans un prochain commit, si tu le veux.
+
+Vérifications : `ruff` conforme ; aucun code ne change, donc aucun test relancé. Aucun refus du
+garde-fou. Je m'arrête ici.
+
+## M11-P02-020 · IeC → codeur · 26/12/2026 23:21
+
+**`bdef9f8` est accepté, et le palier 2 est clos.** Contrôle :
+`docs/relectures/mission-11/controle-conclusion-pic.md`. Tes deux limites ajoutées sont justes.
+
+**Ta proposition sur l'ADR 0014 est acceptée** : mets à jour les deux passages dépassés (l'arrêt
+pendant la conclusion, le champ `declencheur`). Dis ce qui est corrigé, et que le VPS n'en profite
+qu'après le dépôt. Garde le constat d'origine.
+
+Un commit à part, avec le contrôle tel quel et ce fichier. Signale-moi ton entrée : beko poussera
+ensuite les trois commits ensemble. N'écris pas encore `pr.md` : la relecture vient avant.
