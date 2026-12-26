@@ -1014,3 +1014,13 @@ installé par beko le 15/11. Le premier passage horaire part à 19:17 UTC.
   disparitions en deux mois, dont 27 après une remise (79 %). Un médicament parti le 09/12 est
   revenu le 16/12 avec une remise datée du 04/12 : la règle prudente tient.
 - **Le détail** : `docs/rapports/mission-11/palier-2.md`.
+
+**Mission 11, la conclusion sur le pic du 09/12** (26/12).
+
+- **La CI du palier 2 est verte** sur `4a1fc1c`, avec le test du changement injecté passé. La limite du
+  job `integration` passe de 20 à 30 minutes : il avait fini à 80 secondes de la coupure.
+- **Le pic ne se reproduit pas** : 80 processus neufs sous les limites de l'unité, de 392 à 394 Mio,
+  aucun tué. Le maximum est atteint au chargement du modèle, et aucun appel ne l'élève.
+- **Rien ne change dans le calcul.** La cause reste inconnue : le runner n'est pas le VPS, et un pic
+  rare a pu passer entre les mailles. La mesure ajoutée au palier 2 le situera s'il revient.
+- **Le détail** : `docs/rapports/mission-11/conclusion-pic.md`.

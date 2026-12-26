@@ -516,7 +516,9 @@ la demande. Aucun appel réseau vers les sources.
   - `index mettre-a-jour` encode d'abord dans le cache, rend le modèle, puis écrit, par lots bornés
     (incident du 20/11). Un pic de 499 Mio, le 09/12, reste inexpliqué
     (`docs/rapports/mission-10/pic-index-09-12.md`) : le seuil d'alerte est 450, le plafond 512.
-    Le workflow `rejeu-pic.yml`, lancé à la demande, le rejoue sous les limites de l'unité.
+    Le workflow `rejeu-pic.yml`, lancé à la demande, rejoue ses deux appels sous les limites de
+    l'unité : 80 processus, 394 Mio au plus, pas de pic. Quoi lire s'il revient :
+    `docs/rapports/mission-11/conclusion-pic.md`.
   - Le champ `declencheur` se lit dans le manifeste depuis la mission 11 (le dernier passage de
     collecte, ses lignes, ses erreurs) : systemd ne passe pas `MONITOR_*` à une unité nommée par
     `OnSuccess=` et `OnFailure=`.

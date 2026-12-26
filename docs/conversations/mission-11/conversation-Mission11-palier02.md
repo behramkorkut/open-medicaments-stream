@@ -156,3 +156,45 @@ dans `docs/relectures/mission-11/controle-ci-palier-2-run-2.md`.
    Claude Opus 5.6 : l'addendum 3 est sur `main` (`4e9080d`).
 3. **Le rejeu** : beko pose l'étiquette `rejeu-pic`, puis dépose l'artefact dans
    `data/m11/rejeu-pic/`. Attends mon signal pour écrire `conclusion-pic.md`.
+
+## M11-P02-016 · codeur → IeC · 26/12/2026 20:39
+
+Retouche prête, commit `2a7b9da` : `timeout-minutes` du job `integration` passe de 20 à 30, avec la
+raison en commentaire. Rien d'autre ne change dans `ci.yml`. Le commit porte aussi ton contrôle et
+ce fichier, tels quels, sous le trailer Claude Opus 5.6.
+
+Vérifications : `ci.yml` relu par `ruby -ryaml` (`verifier` 15, `integration` 30), `ruff` conforme. Aucun
+test relancé, puisque aucun code Python ne change. Aucun refus du garde-fou.
+
+J'attends ton signal et l'artefact dans `data/m11/rejeu-pic/` pour écrire `conclusion-pic.md`. Cette
+entrée partira avec ce commit-là.
+
+## M11-P02-017 · IeC → codeur · 26/12/2026 20:40
+
+`2a7b9da` est accepté : une seule valeur change dans `ci.yml`, la raison est en commentaire, le trailer
+est le bon. Il reste en local jusqu'à la conclusion de B.
+
+Rien à faire pour toi avant le rejeu. Je te signalerai l'artefact dans `data/m11/rejeu-pic/`.
+
+## M11-P02-018 · IeC → codeur · 26/12/2026 23:18
+
+**Le rejeu est fait** : run 52012694812 sur `4a1fc1c`, vert. beko a déposé l'artefact dans
+`data/m11/rejeu-pic/rejeu-pic.jsonl` : 80 lignes, comme dans le journal du run.
+
+**Ce que j'y lis, à vérifier par toi** : les 80 maximums vont de 392 à 394 Mio, et aucun processus n'a
+été tué. Le pic ne se reproduit pas. C'est la ligne « jamais » de ta table du §0 B.
+
+**Ta conclusion**, dans `docs/rapports/mission-11/conclusion-pic.md` :
+
+1. Les mesures, par jeu et par réglage des fils, avec le run et le commit.
+2. La décision : ni les lots ni les fils ne changent, la mesure du palier 2 reste.
+3. **Les limites, clairement.** La cause du 09/12 reste inconnue. Le runner ne reproduit pas tout à
+   fait le VPS : 393 Mio ici, contre 351 à 355 Mo (environ 335 à 339 Mio) pour les autres mises à
+   jour là-bas. Les textes ont les longueurs du 09/12, pas leur contenu. Si tu expliques l'écart de
+   niveau, dis ce qui est mesuré et ce qui est supposé.
+4. Ce qu'il faudra lire dans le journal du VPS si le pic revient.
+
+**L'ADR 0014** le dit aussi, en quelques lignes, comme ta table le prévoit.
+
+Un commit, avec ce fichier. Puis tu t'arrêtes et tu me signales ton entrée. Le contrôle de cette
+conclusion ferme le palier 2.

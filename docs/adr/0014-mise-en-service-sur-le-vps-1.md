@@ -117,8 +117,12 @@ source ; tout le reste est dérivé et se rebâtit.
     principal, et la cause n'est pas trouvée (`docs/rapports/mission-10/pic-index-09-12.md`).
     - **Le risque** : la marge n'était que de 13 Mio. Si le pic dépend des textes et passe 512 Mio
       dans un même appel à l'encodeur, la chaîne se bloque à cet appel jusqu'à un geste.
-    - La suite est à la mission 11. Un second passage au-dessus de 450 Mio avant la fusion
-      rouvrirait la décision.
+    - **La mission 11 l'a rejoué sans le reproduire** (26/12) : 80 processus neufs sur le runner de
+      la CI, sous les limites de l'unité, de 392 à 394 Mio, aucun tué. Ni les lots ni les fils ne
+      changent. Le runner n'est pas le VPS, et un pic rare reste possible : la cause est inconnue.
+    - Chaque ligne d'avancée de l'étape donne maintenant le maximum du processus. Un nouveau
+      passage au-dessus de 450 Mio se situera donc dans le journal, et rouvrirait la décision
+      (`docs/rapports/mission-11/conclusion-pic.md`).
   - **Un arrêt pendant la conclusion d'un passage** (SIGTERM après la dernière étape, pendant que
     la chaîne interroge Qdrant) perd la ligne de ce passage au journal ; ce que les étapes ont
     écrit reste. La fenêtre est courte. Le correctif est reporté à la mission 11, pour ne pas
