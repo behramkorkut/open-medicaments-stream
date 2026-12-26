@@ -80,7 +80,10 @@ jobs:
     # arm64 sur le Mac ; les images sont multi-architecture) et la version de
     # Compose (le bloc « configs: content: » demande au moins la 2.23.1).
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 30 minutes (mission 11, contrôle du run 51992393556) : le job a fini en 18 min 40 s, à 80
+    # secondes de la limite de 20. Sa durée varie de plusieurs minutes d'un runner à l'autre, et
+    # le test du changement injecté rattrape chaque bascule de jour depuis le 27/10.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
