@@ -45,11 +45,12 @@ Pendant une mission, le codeur lit l'ordre à jour sur `main` :
 | 2 | beko | Commite l'ordre sur `main`, lance `sh infra/agents/preparer-mission.sh NN-intitule` | branche + dossiers |
 | 3 | Codeur | Répond au §0, sans coder | `docs/rapports/mission-NN/points-a-trancher.md`, commité |
 | 4 | IeC | Tranche le §0 (addendum à l'ordre) | ordre sur `main`, commité par beko |
-| 5 | Codeur | Palier K : code, vérifications locales, rapport, **un commit** | `docs/rapports/mission-NN/palier-K.md` |
-| 6 | IeC | Contrôle le palier (commit précis) | `docs/relectures/mission-NN/controle-palier-K.md` |
+| 5 | Codeur | Palier K : code, vérifications locales, rapport, **sans committer** ; il le signale et ne touche plus à rien | `docs/rapports/mission-NN/palier-K.md` |
+| 6 | IeC | **Contrôle à blanc** : le palier dans l'arbre de travail, avant tout commit | `docs/relectures/mission-NN/controle-palier-K.md` |
+| 6 bis | Codeur | Sur l'accord écrit de l'IeC : **un commit**, contrôle compris ; l'IeC vérifie qu'il contient ce qui a été contrôlé | commit sur la branche de mission |
 | 7 | — | Retour à 5 jusqu'au dernier palier | |
 | 8 | Relecteur | `/relire-mission NN` sur le sommet de la branche | `docs/relectures/mission-NN/relecture-R.md` |
-| 9 | Codeur | Corrige par **nouveaux commits**, répond point par point | `docs/rapports/mission-NN/reponse-relecture-R.md` |
+| 9 | Codeur | Corrige, répond point par point ; **nouveaux commits** après le contrôle à blanc de l'IeC | `docs/rapports/mission-NN/reponse-relecture-R.md` |
 | 10 | — | Retour à 8 (tour R+1) jusqu'à « CONFORME » | |
 | 11 | Codeur | Rédige la description de la PR | `docs/rapports/mission-NN/pr.md` |
 | 12 | IeC | Revue finale, feu vert écrit | `docs/relectures/mission-NN/controle-iec-final.md` |
@@ -58,6 +59,22 @@ Pendant une mission, le codeur lit l'ordre à jour sur `main` :
 Le codeur committe les fichiers de `docs/relectures/` qu'il trouve dans
 son dossier avec son commit suivant (ou un commit `docs(mNN): relecture R`),
 **sans les modifier**.
+
+### Qui committe, qui pousse, qui le demande
+
+_(Règle de beko, le 26/12/2026.)_
+
+- **Le codeur committe sur sa branche seulement après le contrôle à blanc de
+  l'IeC.** L'IeC contrôle les fichiers dans l'arbre de travail, puis écrit son
+  accord dans la conversation. Entre son signal et cet accord, le codeur ne
+  modifie rien. Cela vaut pour les paliers, les retouches et les corrections
+  après une relecture.
+- **Le codeur ne propose jamais à beko de committer ni de pousser**, et ne lui
+  donne aucune commande pour le faire. S'il pense qu'un push est utile, il
+  l'écrit à l'IeC, dans la conversation.
+- **Seul l'IeC donne à beko les commandes pour committer et pour pousser**,
+  après avoir vérifié ce qui part et ce que le push déclenche (la CI).
+- **beko** décide, et il est toujours le seul à pousser.
 
 **beko** reste le décideur. L'IeC et le codeur se parlent directement pour
 la routine. **Depuis la mission 11 (palier 2, le 26/12/2026), cette
@@ -85,9 +102,10 @@ avec le contexte d'une session : le fichier, lui, reste.
   exemple `M11-P02-010`. Le destinataire lit l'entrée dans le fichier, et
   toutes celles qu'il n'a pas encore lues. Le contenu n'est jamais dans le
   signal. Si le signal se perd, le fichier suffit.
-- **Ce qui s'y dit** : codeur → IeC : « palier K prêt, commit `abc1234` »,
-  les réponses, les refus du garde-fou à signaler. IeC → codeur : « contrôle
-  du palier K disponible, continue » ou « correctif demandé ». Le contrôle
+- **Ce qui s'y dit** : codeur → IeC : « palier K prêt pour le contrôle à
+  blanc », puis « committé, `abc1234` », les réponses, les refus du garde-fou à
+  signaler. IeC → codeur : « contrôle du palier K disponible, tu peux
+  committer » ou « correctif demandé ». Le contrôle
   lui-même reste dans `docs/relectures/`.
 
 Passent toujours par beko : ce qui demande son geste (commit sur `main`
@@ -112,7 +130,7 @@ rapport n'était plus tenue depuis la mission 05.)_
 # Mission NN — palier K
 ## Synthèse
 **Fait** : …
-**Vérifications locales** (commit testé : `abc1234`) : vertes, ou ce qui ne l'est pas
+**Vérifications locales** (sur l'arbre de travail, parti de `abc1234`) : vertes, ou ce qui ne l'est pas
 **Écarts à l'ordre** : … (ou « aucun »)
 **Questions pour l'IeC** : … (ou « aucune »)
 **Propositions d'évolution** (PRD, consignes) : … (ou « aucune »)

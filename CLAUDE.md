@@ -14,7 +14,7 @@ du **dossier** où ta session a été lancée :
 | Dossier | Rôle | Ce que tu fais |
 |---|---|---|
 | `pharmaflux/` (branche `main`) | ingénieur en chef (IeC) | ordres de mission, contrôles, consignes |
-| `pharmaflux-codeur/` (branche `mission-NN-…`) | **codeur** (Claude ; le modèle est nommé dans l'ordre) | code, tests, rapports, commits locaux |
+| `pharmaflux-codeur/` (branche `mission-NN-…`) | **codeur** (Claude ; le modèle est nommé dans l'ordre) | code, tests, rapports, commits locaux après l'accord de l'IeC |
 | `pharmaflux-relecteur/` (sommet figé) | relecteur (session neuve) | `/relire-mission NN`, consigne `docs/agents/relecteur.md` |
 
 **beko** est le chef de projet : il valide, il est **seul à pousser**,
@@ -69,8 +69,14 @@ ouvrir les PR, fusionner et installer quoi que ce soit sur le système.
   t'arrêtes. L'IeC tranche dans un addendum sur `main`.
 - **Paliers verts, un à la fois.** À chaque palier : vérifications
   locales, rapport `docs/rapports/mission-NN/palier-K.md` (modèle dans
-  `docs/agents/processus.md`), **un commit**, puis tu t'arrêtes et tu dis
-  à beko en une ligne : « palier K prêt, commit `abc1234` ».
+  `docs/agents/processus.md`), puis tu t'arrêtes, **sans committer**, et tu
+  le signales à l'IeC par la conversation. Il fait un **contrôle à blanc** de
+  ton arbre de travail ; tu ne modifies rien pendant ce temps. Sur son accord
+  écrit, tu fais **un commit**, son contrôle compris, et tu lui en donnes le
+  numéro. Même règle pour les retouches et les corrections après relecture.
+- **Tu ne proposes jamais à beko de committer ni de pousser**, et tu ne lui
+  donnes pas de commande pour le faire : c'est l'IeC qui le fait. Si un push te
+  paraît utile, tu l'écris à l'IeC dans la conversation.
 - **git, en local seulement**, sur ta branche de mission :
   - permis : `git status`, `log`, `diff`, `show`, `git add <fichiers
     précis>`, `git commit -F -` (heredoc **sans retrait**) avec les
@@ -85,7 +91,8 @@ ouvrir les PR, fusionner et installer quoi que ce soit sur le système.
   `docs/missions/`, `docs/relectures/`, `infra/git-hooks/`,
   `infra/agents/`. Une évolution se **propose** dans ton rapport.
 - **Relectures et contrôles** : quand beko t'annonce un fichier dans
-  `docs/relectures/`, tu le lis, tu corriges par **nouveaux commits**, tu
+  `docs/relectures/`, tu le lis, tu corriges par **nouveaux commits** (après le contrôle à blanc
+  de l'IeC), tu
   réponds point par point dans `docs/rapports/mission-NN/reponse-relecture-R.md`,
   et tu commites le fichier de relecture **sans le modifier**.
 - **Fin de mission** : tu écris `docs/rapports/mission-NN/pr.md` (titre
