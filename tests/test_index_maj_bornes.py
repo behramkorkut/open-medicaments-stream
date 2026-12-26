@@ -329,3 +329,18 @@ def test_rien_a_encoder_ne_charge_pas_le_modele(
     maj(index_avant, tmp_path / "travail", maj_tranche(tmp_path), EncodeurCharge(trace), lignes)
     assert "charger" not in [genre for genre, _ in trace]
     assert not any("modèle chargé" in ligne for ligne in lignes)
+
+
+def test_le_maximum_affiche_n_est_jamais_sous_le_resident(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Le contrôle de la CI du palier 2 : ``/proc`` et ``ru_maxrss`` sont deux compteurs, lus à des
+    instants différents ; le maximum lu a été 1 Mio sous le résident. La ligne affiche le plus
+    grand des deux, sur le VPS comme dans les tests."""
+    monkeypatch.setattr(construction, "resident_courant_mio", lambda: 1087)
+    monkeypatch.setattr(construction, "maximum_mio", lambda: 1086)
+    lignes: list[str] = []
+    avancee = construction._Avancee(1, lignes.append)
+    avancee.modele_charge()
+    avancee.ligne("encodage")
+    assert all(ligne.endswith("résident 1087 Mio, maximum 1087 Mio") for ligne in lignes), lignes

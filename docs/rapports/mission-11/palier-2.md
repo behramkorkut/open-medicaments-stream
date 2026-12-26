@@ -188,3 +188,29 @@ Deux défauts relevés par le contrôle du palier 2, corrigés dans un commit :
 
 Vérifications : le YAML de `rejeu-pic.yml` est lisible, `ruff` et `mypy src` conformes,
 `test_index_maj_bornes.py` et `test_rejeu_pic.py` passent (13 passés).
+
+## Après la CI rouge de `d630b44` (run 51798198035)
+
+Deux défauts du palier 2, relevés par le contrôle de cette CI et corrigés dans un commit :
+- **Le maximum sous le résident.** Une ligne a lu « résident 1087 Mio, maximum 1086 Mio ». Les deux
+  viennent de deux compteurs du noyau, lus à des instants différents. La ligne affiche maintenant
+  comme maximum le plus grand des deux (`construction._memoire`, avec la raison en commentaire). Le
+  test garde son inégalité, et un test de plus fixe le cas lu dans la CI : 1087 et 1086 donnent
+  « maximum 1087 ».
+- **La vérification 4d dépendait du classement.** L'encodeur de test ramenait un autre médicament,
+  et la porte structurelle s'abstenait. La 4d fait maintenant tourner **tout** `chemin.preparer` :
+  règles, repérage, dédoublonnage, rappel par section, porte structurelle et contenu de l'appel.
+  Seul le classement est remplacé, par une liste fixe : un fragment d'un autre médicament, puis ceux
+  de LARIAM **sauf** sa disponibilité.
+  - Le fragment de disponibilité ne peut donc venir que du rappel par section de l'assistant, lu
+    dans l'index. Le test l'exige (`trace["rappel_section"]`).
+  - Puis il juge le texte même que le LLM recevrait : le bloc de ce fragment dit « Remise à
+    disposition », jamais « Rupture de stock ».
+  - **Aucun code de l'assistant ne change.**
+- **La 4d éprouvée sans services**, par deux tests sur un petit index simulé : elle passe quand
+  LARIAM est remis à disposition, et échoue quand l'index est resté à « Rupture de stock ». Ces deux
+  tests tournent dans le job `verifier`. Seul le test de bout en bout garde le marqueur `chaine`.
+
+Vérifications : `ruff`, le format et `mypy src` conformes. `test_changement_injecte.py` et
+`test_index_maj_bornes.py` : 13 passés et 1 sauté, le test de bout en bout, sans dérivé. La CI sera la
+preuve du test D.

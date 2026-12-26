@@ -27,6 +27,7 @@ import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
@@ -38,8 +39,6 @@ from pharmaflux.collecte.telechargement import Telechargeur
 from pharmaflux.demo.jeu import JEU_PAR_DEFAUT
 from pharmaflux.evenements import schema
 from tests.conftest import VARIABLE_EXIGEE, en_tetes_fixture, entree
-
-pytestmark = pytest.mark.chaine
 
 VARIABLE_DERIVE = "PHARMAFLUX_CHAINE_DERIVE"
 CIS = "65999556"  # LARIAM 250 mg, comprimé sécable : « Rupture de stock » dans le jeu
@@ -111,8 +110,66 @@ def _evenements_de(chemins: Chemins, archive: str) -> list[schema.Evenement]:
     ]
 
 
+def _verifier_ce_que_l_assistant_fournirait(qdrant: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tout ``chemin.preparer`` (règles, repérage, dédoublonnage, rappel par section, porte
+    structurelle, contenu envoyé au LLM), sans aucun appel ; seul le classement est remplacé.
+
+    L'encodeur de test n'a pas de sens : son classement ramenait un autre médicament, et la porte
+    structurelle s'abstenait (CI du palier 2). Le classement rend donc ici, de façon fixe, un
+    fragment d'un autre médicament puis ceux de LARIAM **sauf** sa disponibilité. Le fragment de
+    disponibilité ne peut alors venir que de l'assistant lui-même, par son rappel par section, lu
+    dans l'index à l'instant de la question : c'est lui que la vérification juge.
+    """
+    from pharmaflux.assistant import chemin
+    from pharmaflux.index import construction
+    from pharmaflux.index.encodeur import EncodeurTest
+    from pharmaflux.index.qdrant import filtre_egal
+
+    autre = next(
+        p["payload"]
+        for p in qdrant.parcourir(qdrant.alias_fragments, filtre_egal("section", "identite"))
+        if p["payload"]["code_cis"] != CIS
+    )
+    lariam = [
+        p["payload"]
+        for p in qdrant.parcourir(qdrant.alias_fragments, filtre_egal("code_cis", CIS))
+        if p["payload"]["section"] != "disponibilite"
+    ]
+    assert lariam, "LARIAM a d'autres fragments que sa disponibilité"
+    classement = [autre, *lariam]
+    vrai_chercher = construction.chercher
+
+    def chercher_sans_classement(
+        qdrant_: Any, encodeur: Any, question: str, k: int, *args: Any, **kwargs: Any
+    ) -> tuple[dict[str, Any], list[construction.Resultat]]:
+        etat, _ = vrai_chercher(qdrant_, encodeur, question, k, *args, **kwargs)
+        return etat, [
+            construction.Resultat(rang, 0.0, charge)
+            for rang, charge in enumerate(classement[:k], start=1)
+        ]
+
+    monkeypatch.setattr(construction, "chercher", chercher_sans_classement)
+    prepare = chemin.preparer(qdrant, EncodeurTest(), QUESTION)
+    assert isinstance(prepare, chemin.Appel), prepare
+    assert prepare.trace.get("rappel_section", {}).get("code_cis") == CIS, prepare.trace
+    assert prepare.trace["rappel_section"]["section"] == "disponibilite"
+    fournis = [
+        r.charge["texte"]
+        for r in prepare.resultats
+        if r.charge["code_cis"] == CIS and r.charge["section"] == "disponibilite"
+    ]
+    assert fournis and all("Remise à disposition" in t for t in fournis), fournis
+    assert "Rupture de stock" not in "".join(fournis)
+    # Le texte même que le LLM recevrait : le bloc de ce fragment, dans le contenu de l'appel.
+    blocs = prepare.contenu.split("<<<FRAGMENTS>>>")[1].split("<<<FIN>>>")[0].split("\n[")
+    dispo = [b for b in blocs if f"CIS {CIS} " in b and "section disponibilite" in b]
+    assert dispo and all("Remise à disposition" in b for b in dispo), dispo
+    assert not any("Rupture de stock" in b for b in dispo), dispo
+
+
+@pytest.mark.chaine
 def test_un_changement_injecte_traverse_la_chaine_jusqu_a_l_index(
-    derive: Path, tmp_path: Path
+    derive: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     racine = tmp_path / "archive"
     shutil.copytree(JEU_PAR_DEFAUT, racine)
@@ -169,18 +226,7 @@ def test_un_changement_injecte_traverse_la_chaine_jusqu_a_l_index(
         assert not any("Rupture de stock" in t for t in textes), textes
 
         # 4d. Ce que l'assistant fournirait au LLM : le nouveau fragment, jamais l'ancien.
-        from pharmaflux.assistant import chemin
-        from pharmaflux.index.encodeur import EncodeurTest
-
-        prepare = chemin.preparer(qdrant, EncodeurTest(), QUESTION)
-        assert isinstance(prepare, chemin.Appel), prepare
-        fournis = [
-            r.charge["texte"]
-            for r in prepare.resultats
-            if r.charge["code_cis"] == CIS and r.charge["section"] == "disponibilite"
-        ]
-        assert fournis and all("Remise à disposition" in t for t in fournis), fournis
-        assert "Rupture de stock" not in "".join(fournis)
+        _verifier_ce_que_l_assistant_fournirait(qdrant, monkeypatch)
 
     verifie = _pharmaflux(
         "index", "verifier", "--entrepot", str(chemins.lakehouse), "--travail",
@@ -204,3 +250,63 @@ def test_un_changement_injecte_traverse_la_chaine_jusqu_a_l_index(
         f"\nchangement injecté : {archive} indexé en {mesure['delai_s']} s"
         f" (étapes : {mesure['etapes_s']})"
     )
+
+
+# --- la vérification 4d, sans services : un petit index simulé ---------------------------------
+
+
+def _index_simule(tmp_path: Path, statut: tuple[str, str]) -> Any:
+    """Deux fiches dans un Qdrant simulé : LARIAM, au statut donné, et un autre médicament."""
+    from datetime import date
+
+    from tests.qdrant_simule import QdrantSimule
+    from tests.test_fragments import fiche, signalement
+    from tests.test_index_maj import construire, ecrire
+
+    code, libelle = statut
+    lariam = fiche(
+        code_cis=CIS,
+        denomination="LARIAM 250 mg, comprimé sécable",
+        disponibilite=[
+            signalement(
+                code_statut=code,
+                libelle_statut=libelle,
+                date_debut=date(2026, 12, 24),
+                date_remise_a_disposition=date(2026, 12, 24) if code == "4" else None,
+            )
+        ],
+    )
+    simule = QdrantSimule()
+    construire(
+        simule,
+        tmp_path / "travail",
+        ecrire(tmp_path, "f", [fiche(), lariam], "2026-12-24T13:17:23Z"),
+    )
+    return simule
+
+
+def test_la_verification_4d_juge_ce_que_l_assistant_fournirait(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """La 4d passe sur un index où LARIAM est remis à disposition (le rappel par section de
+    l'assistant y va chercher le fragment)…"""
+    from tests.test_index_maj import client
+
+    simule = _index_simule(tmp_path, ("4", "Remise à disposition"))
+    with client(simule) as qdrant:
+        _verifier_ce_que_l_assistant_fournirait(qdrant, monkeypatch)
+
+
+def test_contre_epreuve_la_verification_4d_refuse_un_index_perime(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """…et échoue sur un index resté à « Rupture de stock » : elle détecte bien un fragment
+    périmé fourni au LLM."""
+    from tests.test_index_maj import client
+
+    simule = _index_simule(tmp_path, ("1", "Rupture de stock"))
+    with (
+        client(simule) as qdrant,
+        pytest.raises(AssertionError),
+    ):
+        _verifier_ce_que_l_assistant_fournirait(qdrant, monkeypatch)

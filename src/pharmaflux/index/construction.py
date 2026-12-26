@@ -511,16 +511,25 @@ class _Avancee:
         self.journal(
             f"mise à jour, {phase} : CIS {self.cis}/{self.touches} ; {c['encodes']} encodé(s),"
             f" {c['ajoutes'] + c['remplaces']} écrit(s), {c['retires']} retiré(s) ;"
-            f" résident {resident_courant_mio()} Mio, maximum {maximum_mio()} Mio"
+            f" {_memoire()}"
         )
 
     def modele_charge(self) -> None:
         """La ligne d'après le chargement du modèle, avant son premier texte (mission 11, B)."""
         if self.journal is not None:
-            self.journal(
-                f"mise à jour, modèle chargé : résident {resident_courant_mio()} Mio,"
-                f" maximum {maximum_mio()} Mio"
-            )
+            self.journal(f"mise à jour, modèle chargé : {_memoire()}")
+
+
+def _memoire() -> str:
+    """« résident N Mio, maximum M Mio », cohérents entre eux.
+
+    Le résident vient de ``/proc`` et le maximum de ``ru_maxrss`` : deux compteurs du noyau, lus
+    à des instants différents et arrondis à part. Sous Linux, celui de ``/proc`` est tenu par
+    processeur et se synchronise en retard : le maximum lu peut passer un Mio sous le résident
+    (CI du palier 2, run 51798198035). Le maximum affiché est donc le plus grand des deux.
+    """
+    resident = resident_courant_mio()
+    return f"résident {resident} Mio, maximum {max(maximum_mio(), resident)} Mio"
 
 
 def mettre_a_jour(
