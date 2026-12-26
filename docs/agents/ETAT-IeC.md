@@ -4,7 +4,7 @@ Le point de reprise d'une session de l'ingénieur en chef. **Une session neuve l
 après `CLAUDE.md` et `docs/agents/processus.md`. L'IeC le tient à jour à chaque étape. beko le
 committe sur `main`.
 
-**Mis à jour le 26/12/2026 à 23:31 (heure de Paris).**
+**Mis à jour le 26/12/2026 à 23:58 (heure de Paris).**
 
 ## Où on en est
 
@@ -30,7 +30,8 @@ brouillon sur `behramkorkut/open-medicaments-stream`.
   - `bdef9f8` : la conclusion de B (`conclusion-pic.md`), acceptée. Contrôle
     `controle-conclusion-pic.md`. Rien ne change au calcul.
   - `524810d` : l'ADR 0014 dit les deux défauts corrigés. Accepté.
-  - beko a poussé ces trois commits le 26/12. **Le run 52017437008 sur `524810d` est en cours.**
+  - beko a poussé ces trois commits le 26/12. Le run 52017437008 sur
+    `524810d` est **vert** du premier coup, test D passé (34,9 s) ; `integration` : 12 min 43 s sur 30.
 - **Conversation avec le codeur** :
   `pharmaflux-codeur/docs/conversations/mission-11/conversation-Mission11-cloture.md`.
   La dernière entrée est `M11-PCL-001` (IeC), écrite le 26/12 à 23:31. Ce fichier n'est pas committé,
@@ -43,9 +44,12 @@ brouillon sur `behramkorkut/open-medicaments-stream`.
 1. **`main` ne se pousse pas encore.** Un push de `main` lance aussi la CI, et `main` n'a pas les
    correctifs de la mission 11 : trois de ses quatre derniers runs sont rouges. Ses commits locaux
    partiront au moment de la fusion.
-2. **Lire la CI de la branche** (run 52017437008) quand beko dit qu'elle est finie. Elle doit être verte.
-3. Ensuite viennent la relecture par Claude Opus 5.5 (`/relire-mission 11`, lancée par beko dans
-   `pharmaflux-relecteur/`), puis `pr.md` (qui dira que le §0 a été écrit sous Opus 5.6, et quels modèles ont codé),
+2. **La relecture 1**, sur `524810d` : beko ouvre une session neuve dans `pharmaflux-relecteur/`, sous
+   Claude Opus 5.5, et lance `/relire-mission 11`. L'IeC lit ensuite
+   `pharmaflux-codeur/docs/relectures/mission-11/relecture-1.md`, décide du sort des points non
+   bloquants, et signale son entrée au codeur.
+3. Ensuite viennent les corrections s'il y en a (contrôle à blanc avant commit),
+   puis `pr.md` (qui dira que le §0 a été écrit sous Opus 5.6, et quels modèles ont codé),
    la revue finale, la fusion, et le dépôt sur le VPS par beko. Pour le dépôt, beko rouvre le
    compte du codeur le jour même, selon la procédure « Mettre à jour après la clôture ».
    La conversation de cette phase est dans `conversation-Mission11-cloture.md`.
