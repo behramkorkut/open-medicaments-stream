@@ -4,7 +4,7 @@ Le point de reprise d'une session de l'ingénieur en chef. **Une session neuve l
 après `CLAUDE.md` et `docs/agents/processus.md`. L'IeC le tient à jour à chaque étape. beko le
 committe sur `main`.
 
-**Mis à jour le 26/12/2026 à 20:04 (heure de Paris).**
+**Mis à jour le 26/12/2026 à 23:22 (heure de Paris).**
 
 ## Où on en est
 
@@ -17,35 +17,37 @@ brouillon sur `behramkorkut/open-medicaments-stream`.
 - **Palier 1 (A, la CI)** : clos le 25/12. Cinq runs verts de suite sur `354ecbe`
   (run 51599672788, tentatives 1 à 5). Contrôles : `controle-palier-1.md`,
   `controle-serie-ci-palier-1.md`.
-- **Palier 2 (B, C, D, E)** : en cours.
+- **Palier 2 (B, C, D, E)** : clos le 26/12.
   - `66c72cc` : le palier. Contrôle `controle-palier-2.md` : C, D et E acceptés, B à retoucher.
   - `d630b44` : la retouche de B (étiquette `rejeu-pic`, `preparer()` sans `assert`), acceptée.
   - Le run 51798198035 a été rouge, par deux défauts du palier. Contrôle `controle-ci-palier-2.md`.
   - `4a1fc1c` : les corrections, acceptées par l'IeC. beko l'a poussé.
-  - **Le run 51992393556 sur `4a1fc1c` est en cours.**
+  - Le run 51992393556 sur `4a1fc1c` est **vert**, test D passé (65,9 s). Contrôle
+    `controle-ci-palier-2-run-2.md`. Le job `integration` a duré 18 min 40 s sur 20.
+  - `2a7b9da` : sa limite passe à 30 minutes. Accepté, **pas encore poussé**.
+  - Le rejeu du pic (run 52012694812) : 80 processus neufs, de 392 à 394 Mio, aucun tué. Le pic du
+    09/12 ne se reproduit pas, sa cause reste inconnue.
+  - `bdef9f8` : la conclusion de B (`conclusion-pic.md`), acceptée, **pas encore poussée**. Contrôle
+    `controle-conclusion-pic.md`. Rien ne change au calcul.
+  - `524810d` : l'ADR 0014 dit les deux défauts corrigés. Accepté, **pas encore poussé**.
 - **Conversation avec le codeur** :
   `pharmaflux-codeur/docs/conversations/mission-11/conversation-Mission11-palier02.md`.
-  La dernière entrée est `M11-P02-014` (IeC), écrite le 26/12 à 20:04. Le fichier n'est pas encore
-  committé : il partira avec le prochain commit du codeur.
-- **Les modèles** : beko garde Claude Opus 5.6 (26/12). L'addendum 3 l'écrit, et passe la
-  relecture à Claude Opus 5.5. Il attend le commit de beko sur `main`.
+  La dernière entrée est `M11-P02-022` (IeC), écrite le 26/12 à 23:22. Le fichier est committé
+  jusqu'à `M11-P02-020` ; la suite partira avec le prochain commit du codeur. La conversation continue
+  dans `conversation-Mission11-cloture.md` (`M11-PCL-001`).
+- **Les modèles** : beko garde Claude Opus 5.6 (26/12). L'addendum 3 (`4e9080d`)
+  l'écrit, et passe la relecture à Claude Opus 5.5.
 
 ## La prochaine étape
 
-1. **Lire le run 51992393556** quand beko dit qu'il est fini.
-   - S'il est vert : `test_changement_injecte.py` doit être **passé, non sauté**, dans l'étape
-     « Un changement injecté traverse la chaîne jusqu'à l'index ». Note la durée de cette étape :
-     la collecte rattrape toutes les bascules de jour depuis le 27/10.
-   - S'il est rouge : lis le journal (`gh run view <id> --log-failed`) avant toute relance. Pas de
-     `rerun` pour un défaut nouveau.
-2. **Si la CI est verte**, beko pose l'étiquette du rejeu :
-   `gh label create rejeu-pic` (une seule fois), puis `gh pr edit 12 --add-label rejeu-pic`.
-   Pour relancer le rejeu, il retire l'étiquette puis la remet.
-3. beko dépose l'artefact dans le dossier du codeur (hors de git), depuis `pharmaflux-codeur/` :
-   `gh run download <id du run> -n rejeu-pic -D data/m11/rejeu-pic`. Le codeur le lit. Il conclut B dans
-   `docs/rapports/mission-11/conclusion-pic.md`, selon la table du §0 B.
-4. **Le contrôle de cette conclusion ferme le palier 2.**
-5. Ensuite viennent la relecture par Claude Opus 5.5 (`/relire-mission 11`, lancée par beko dans
+1. **beko pousse la branche** : `2a7b9da`, `bdef9f8` et `524810d` ensemble, une seule CI. Le compte `gh`
+   actif doit être celui du dépôt : avec un autre compte, la lecture marche, mais une écriture
+   répond 404.
+2. **`main` ne se pousse pas encore.** Un push de `main` lance aussi la CI, et `main` n'a pas les
+   correctifs de la mission 11 : trois de ses quatre derniers runs sont rouges. Ses commits locaux
+   partiront au moment de la fusion.
+3. **Lire la CI du push de la branche** quand beko dit qu'elle est finie. Elle doit être verte.
+4. Ensuite viennent la relecture par Claude Opus 5.5 (`/relire-mission 11`, lancée par beko dans
    `pharmaflux-relecteur/`), puis `pr.md` (qui dira que le §0 a été écrit sous Opus 5.6, et quels modèles ont codé),
    la revue finale, la fusion, et le dépôt sur le VPS par beko. Pour le dépôt, beko rouvre le
    compte du codeur le jour même, selon la procédure « Mettre à jour après la clôture ».
