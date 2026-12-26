@@ -4,7 +4,7 @@ Le point de reprise d'une session de l'ingénieur en chef. **Une session neuve l
 après `CLAUDE.md` et `docs/agents/processus.md`. L'IeC le tient à jour à chaque étape. beko le
 committe sur `main`.
 
-**Mis à jour le 26/12/2026 à 19:51 (heure de Paris).**
+**Mis à jour le 26/12/2026 à 20:04 (heure de Paris).**
 
 ## Où on en est
 
@@ -25,8 +25,10 @@ brouillon sur `behramkorkut/open-medicaments-stream`.
   - **Le run 51992393556 sur `4a1fc1c` est en cours.**
 - **Conversation avec le codeur** :
   `pharmaflux-codeur/docs/conversations/mission-11/conversation-Mission11-palier02.md`.
-  La dernière entrée est `M11-P02-009` (IeC), écrite le 26/12 à 19:51. Le codeur ne l'a pas encore
-  lue, ni committée.
+  La dernière entrée est `M11-P02-014` (IeC), écrite le 26/12 à 20:04. Le fichier n'est pas encore
+  committé : il partira avec le prochain commit du codeur.
+- **Les modèles** : beko garde Claude Opus 5.6 (26/12). L'addendum 3 l'écrit, et passe la
+  relecture à Claude Opus 5.5. Il attend le commit de beko sur `main`.
 
 ## La prochaine étape
 
@@ -39,11 +41,12 @@ brouillon sur `behramkorkut/open-medicaments-stream`.
 2. **Si la CI est verte**, beko pose l'étiquette du rejeu :
    `gh label create rejeu-pic` (une seule fois), puis `gh pr edit 12 --add-label rejeu-pic`.
    Pour relancer le rejeu, il retire l'étiquette puis la remet.
-3. Le codeur lit l'artefact `rejeu-pic`. Il conclut B dans
+3. beko dépose l'artefact dans le dossier du codeur (hors de git), depuis `pharmaflux-codeur/` :
+   `gh run download <id du run> -n rejeu-pic -D data/m11/rejeu-pic`. Le codeur le lit. Il conclut B dans
    `docs/rapports/mission-11/conclusion-pic.md`, selon la table du §0 B.
 4. **Le contrôle de cette conclusion ferme le palier 2.**
-5. Ensuite viennent la relecture par Claude Opus 5.6 (`/relire-mission 11`, lancée par beko dans
-   `pharmaflux-relecteur/`), puis `pr.md` (qui dira que le §0 a été écrit sous Opus 5.6),
+5. Ensuite viennent la relecture par Claude Opus 5.5 (`/relire-mission 11`, lancée par beko dans
+   `pharmaflux-relecteur/`), puis `pr.md` (qui dira que le §0 a été écrit sous Opus 5.6, et quels modèles ont codé),
    la revue finale, la fusion, et le dépôt sur le VPS par beko. Pour le dépôt, beko rouvre le
    compte du codeur le jour même, selon la procédure « Mettre à jour après la clôture ».
    La conversation de cette phase est dans `conversation-Mission11-cloture.md`.
@@ -52,9 +55,9 @@ brouillon sur `behramkorkut/open-medicaments-stream`.
 
 | Rôle | Session | Dossier | Modèle |
 |---|---|---|---|
-| IeC | à reprendre en session neuve | `pharmaflux/` (`main`) | Claude Opus 5.5 |
-| Codeur m11 | « Pharmaflux-codeur », `local_67e9151a-757b-497e-81c8-d4156ff9a701` | `pharmaflux-codeur/` | Claude Opus 5.5 |
-| Relecteur m11 | pas encore lancé | `pharmaflux-relecteur/` | Claude Opus 5.6 |
+| IeC | session neuve du 26/12 | `pharmaflux/` (`main`) | Claude Opus 5.6 |
+| Codeur m11 | session neuve du 26/12, `local_5df76c4d-72f6-494d-be4b-a25c2c66a83e` | `pharmaflux-codeur/` | Claude Opus 5.6 (addendum 3) |
+| Relecteur m11 | pas encore lancé | `pharmaflux-relecteur/` | Claude Opus 5.5 (addendum 3) |
 
 ## Les règles qui comptent maintenant
 
