@@ -53,6 +53,10 @@ ouvrir les PR, fusionner et installer quoi que ce soit sur le système.
 - Rapports du codeur : `docs/rapports/mission-NN/`.
 - Relectures et contrôles de l'IeC : `docs/relectures/mission-NN/`
   (écrits par eux, committés tels quels par le codeur).
+- Conversation IeC ↔ codeur (depuis la mission 11) :
+  `docs/conversations/mission-NN/conversation-MissionNN-palierKK.md`,
+  ajout en fin de fichier seulement, committée par le codeur ; règles dans
+  `docs/agents/processus.md`. L'état de l'IeC : `docs/agents/ETAT-IeC.md`.
 - Décisions d'architecture : `docs/adr/`. Journal : `docs/journal.md`
   (**ajout en fin de fichier**). Point d'entrée technique :
   `docs/CONTEXTE.md`. Profil des sources : `docs/donnees/`.
