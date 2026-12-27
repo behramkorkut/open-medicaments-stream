@@ -4,7 +4,7 @@ Le point de reprise d'une session de l'ingénieur en chef. **Une session neuve l
 après `CLAUDE.md` et `docs/agents/processus.md`. L'IeC le tient à jour à chaque étape. beko le
 committe sur `main`.
 
-**Mis à jour le 26/12/2026 à 23:58 (heure de Paris).**
+**Mis à jour le 27/12/2026 à 01:11 (heure de Paris).**
 
 ## Où on en est
 
@@ -34,8 +34,8 @@ brouillon sur `behramkorkut/open-medicaments-stream`.
     `524810d` est **vert** du premier coup, test D passé (34,9 s) ; `integration` : 12 min 43 s sur 30.
 - **Conversation avec le codeur** :
   `pharmaflux-codeur/docs/conversations/mission-11/conversation-Mission11-cloture.md`.
-  La dernière entrée est `M11-PCL-001` (IeC), écrite le 26/12 à 23:31. Ce fichier n'est pas committé,
-  ni les entrées `M11-P02-021` et `022` du palier 2 : ils partiront avec le prochain commit du codeur.
+  La dernière entrée est `M11-PCL-007` (codeur, 27/12). Elle reste non committée, exprès : `48479d6`
+  est le dernier commit de la branche.
 - **Les modèles** : beko garde Claude Opus 5.6 (26/12). L'addendum 3 (`4e9080d`)
   l'écrit, et passe la relecture à Claude Opus 5.5.
 
@@ -44,14 +44,15 @@ brouillon sur `behramkorkut/open-medicaments-stream`.
 1. **`main` ne se pousse pas encore.** Un push de `main` lance aussi la CI, et `main` n'a pas les
    correctifs de la mission 11 : trois de ses quatre derniers runs sont rouges. Ses commits locaux
    partiront au moment de la fusion.
-2. **La relecture 1**, sur `524810d` : beko ouvre une session neuve dans `pharmaflux-relecteur/`, sous
-   Claude Opus 5.5, et lance `/relire-mission 11`. L'IeC lit ensuite
-   `pharmaflux-codeur/docs/relectures/mission-11/relecture-1.md`, décide du sort des points non
-   bloquants, et signale son entrée au codeur.
-3. Ensuite viennent les corrections s'il y en a (contrôle à blanc avant commit),
-   puis `pr.md` (qui dira que le §0 a été écrit sous Opus 5.6, et quels modèles ont codé),
-   la revue finale, la fusion, et le dépôt sur le VPS par beko. Pour le dépôt, beko rouvre le
-   compte du codeur le jour même, selon la procédure « Mettre à jour après la clôture ».
+2. **La relecture 1 est CONFORME** sur `524810d` (27/12), ses corrections sont committées (`a32ea7e`).
+   `pr.md` et la revue finale (`controle-iec-final.md`, feu vert si la CI du sommet est verte) sont
+   dans `48479d6`, vérifié par l'IeC.
+3. **beko pousse la branche** (`a32ea7e` et `48479d6`), **l'IeC lit la CI de `48479d6`.** Si elle est
+   verte : beko met à jour le titre et la description de la PR 12 depuis `pr.md`, la sort du brouillon
+   et la fusionne. `publier-mission.sh` ne convient pas ici, puisque la PR existe déjà.
+4. Le dépôt sur le VPS par beko, qui rouvre le compte du codeur le jour même, selon la procédure
+   « Mettre à jour après la clôture » (`infra/vps/README.md`). La mission est close quand la
+   vérification est conforme.
    La conversation de cette phase est dans `conversation-Mission11-cloture.md`.
 
 ## Les sessions
@@ -60,7 +61,7 @@ brouillon sur `behramkorkut/open-medicaments-stream`.
 |---|---|---|---|
 | IeC | session neuve du 26/12 | `pharmaflux/` (`main`) | Claude Opus 5.6 |
 | Codeur m11 | session neuve du 26/12, `local_5df76c4d-72f6-494d-be4b-a25c2c66a83e` | `pharmaflux-codeur/` | Claude Opus 5.6 (addendum 3) |
-| Relecteur m11 | pas encore lancé | `pharmaflux-relecteur/` | Claude Opus 5.5 (addendum 3) |
+| Relecteur m11 | relecture 1 finie le 27/12 | `pharmaflux-relecteur/` | Claude Opus 5.5 (addendum 3) |
 
 ## Les règles qui comptent maintenant
 
@@ -84,6 +85,8 @@ brouillon sur `behramkorkut/open-medicaments-stream`.
 
 ## Les reports
 
+- **Rangement, mission 12** (relecture 1) : la conversion de `ru_maxrss` en Mio écrite plusieurs fois,
+  et `GENRE_REMPLISSAGE` redéfini dans `horaire.py`.
 - **Mission 12** (API en lecture et serveur MCP), avec le PRD v1.3, qui corrige le §7.5 (le crédit
   est caduc). Questions pour son §0 : l'hébergement public et l'authentification sur le VPS
   partagé avec Alamel ; les licences des sources pour un usage commercial ; le refus médical et la
