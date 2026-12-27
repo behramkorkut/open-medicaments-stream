@@ -13,16 +13,19 @@ jamais ``~/pharmaflux-data``, pour que la CI ait le même jeu que le Mac.
 
 from __future__ import annotations
 
+import http.client
 import json
+import select
+import socket
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 from confluent_kafka import Consumer, TopicPartition
 
 from pharmaflux.bus import enveloppe as env
 from pharmaflux.bus import publication, verification
-from pharmaflux.bus import registre as registre_module
 from pharmaflux.bus.client import (
     CONFIG_ECHECS,
     CONFIG_EVENEMENTS,
@@ -33,7 +36,10 @@ from pharmaflux.bus.client import (
     definition_evenements,
 )
 from pharmaflux.bus.registre import (
+    SCHEMA_EVENEMENT,
+    TYPE_CONTENU,
     Registre,
+    charger_schema,
     enregistrer_tout,
     sujets_du_projet,
 )
@@ -225,21 +231,20 @@ def test_un_produce_vers_un_topic_non_prepare_echoue_sans_le_creer(prefixe: str)
     assert topic not in bus.verifier_courtier(), "le courtier n'a créé aucun topic"
 
 
-CYCLES_REPRODUCTION = 30
+CYCLES_REPRODUCTION = 150
 
 
 def test_reproduction_enregistrer_pendant_l_effacement_des_topics(
-    bus: BusKafka, a_nettoyer: Nettoyage, capsys: pytest.CaptureFixture[str]
+    bus: BusKafka, a_nettoyer: Nettoyage
 ) -> None:
-    """Mission 07, A : ce que faisaient les tests jusqu'ici, trente fois de suite.
+    """Mission 07, A, devenu une exigence à la mission 11 : 150 cycles, zéro réessai.
 
-    Créer des topics, enregistrer leurs schémas, effacer les topics, et enregistrer aussitôt
-    ceux du cycle suivant : le registre coupait parfois cet enregistrement (PR #7). Le test
-    passe grâce au réessai, et **affiche** combien ont servi, sans en exiger : c'est une mesure
-    de la fréquence, pas une assertion. Il retire ses réessais du décompte de la session, que
-    les autres tests exigent nul.
+    Créer des topics, effacer ceux du cycle précédent, et enregistrer aussitôt les schémas de
+    sujets neufs : la fenêtre où le registre coupait le ``POST …/versions`` qui suivait le 404
+    d'une recherche (§0 A). L'effacement d'un cycle à l'autre est l'objet de l'essai ; les
+    derniers topics et tous les sujets s'effacent en fin de session (``a_nettoyer``), pour que le
+    test suivant n'écrive pas dans cette fenêtre. Un réessai fait échouer le test et la session.
     """
-    deja = len(registre_module.REESSAIS)
     avant = None
     with Registre(REGISTRE) as registre_:
         for _ in range(CYCLES_REPRODUCTION):
@@ -257,9 +262,71 @@ def test_reproduction_enregistrer_pendant_l_effacement_des_topics(
             avant = [*topics, env.topic_echecs(prefixe)]
         reessais = registre_.reessais
     assert avant is not None
-    bus.supprimer_topics(avant)
-    del registre_module.REESSAIS[deja:]
-    with capsys.disabled():
-        print(
-            f"\nreproduction : {reessais} réessai(s) du registre sur {CYCLES_REPRODUCTION} cycles"
+    a_nettoyer.topics += avant
+    assert reessais == 0, (
+        f"{reessais} réessai(s) du registre sur {CYCLES_REPRODUCTION} cycles : voir les lignes"
+        " « registre : … » horodatées"
+    )
+
+
+ESSAIS_FERMETURE = 20
+
+
+def _fermee_par_le_registre(methode: str, chemin: str, corps: object | None) -> tuple[int, bool]:
+    """Le statut d'un appel sur une connexion neuve, et si le registre la ferme dans les 200 ms
+    qui suivent sa réponse, sans que le client l'ait demandé (mission 11, §0 A)."""
+    adresse = urlsplit(REGISTRE)
+    connexion = http.client.HTTPConnection(adresse.hostname or "", adresse.port, timeout=5)
+    try:
+        connexion.request(
+            methode,
+            chemin,
+            body=None if corps is None else json.dumps(corps),
+            headers={"Content-Type": TYPE_CONTENU, "Accept": TYPE_CONTENU},
         )
+        reponse = connexion.getresponse()
+        reponse.read()
+        assert connexion.sock is not None
+        prete, _, _ = select.select([connexion.sock], [], [], 0.2)
+        return reponse.status, bool(prete) and connexion.sock.recv(1, socket.MSG_PEEK) == b""
+    finally:
+        connexion.close()
+
+
+@pytest.mark.usefixtures("bus")
+def test_le_registre_ne_ferme_que_les_connexions_que_le_client_abandonne(
+    a_nettoyer: Nettoyage, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """La mesure du §0 A, refaite à chaque CI : après quels appels le registre ferme-t-il la
+    connexion sans le dire ? Le client garde la sienne seulement pour la règle et pour
+    l'enregistrement : ceux-là ne doivent jamais être fermés. Les autres, et les ``DELETE``
+    (addendum 1), sont comptés et affichés."""
+    schema_ = charger_schema(SCHEMA_EVENEMENT)
+    corps = {"schema": json.dumps(schema_, sort_keys=True), "schemaType": "JSON"}
+    comptes: dict[str, list[int]] = {}
+
+    def mesurer(nom: str, methode: str, chemin: str, envoi: object | None = None) -> None:
+        statut, fermee = _fermee_par_le_registre(methode, chemin, envoi)
+        nom = f"{nom} ({statut})"
+        comptes.setdefault(nom, [0, 0])[0] += fermee
+        comptes[nom][1] += 1
+
+    for _ in range(ESSAIS_FERMETURE):
+        s = f"pharmaflux.test-{uuid.uuid4().hex[:8]}.mesure-value"
+        a_nettoyer.sujets.append(s)
+        mesurer("règle", "PUT", f"/config/{s}", {"compatibility": "BACKWARD_TRANSITIVE"})
+        mesurer("compatibilité", "POST", f"/compatibility/subjects/{s}/versions/latest", corps)
+        mesurer("recherche", "POST", f"/subjects/{s}", corps)
+        mesurer("dernière version", "GET", f"/subjects/{s}/versions/latest")
+        mesurer("enregistrement", "POST", f"/subjects/{s}/versions", corps)
+        mesurer("recherche", "POST", f"/subjects/{s}", corps)
+        mesurer("suppression douce", "DELETE", f"/subjects/{s}")
+        mesurer("suppression douce", "DELETE", f"/subjects/{s}")
+        mesurer("suppression définitive", "DELETE", f"/subjects/{s}?permanent=true")
+        mesurer("suppression définitive", "DELETE", f"/subjects/{s}?permanent=true")
+    with capsys.disabled():
+        print("\nconnexions fermées par le registre, sans Connection: close du client :")
+        for nom, (fermees, total) in comptes.items():
+            print(f"  {nom:<34} {fermees}/{total}")
+    gardees = [n for n in comptes if n.startswith(("règle", "enregistrement"))]
+    assert gardees and all(comptes[n][0] == 0 for n in gardees), comptes

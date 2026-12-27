@@ -56,13 +56,18 @@ class Qdrant:
     """Le client ; ``espace`` préfixe l'alias, la collection d'état et les collections."""
 
     def __init__(
-        self, url: str, transport: httpx.BaseTransport | None = None, espace: str = ESPACE
+        self,
+        url: str,
+        transport: httpx.BaseTransport | None = None,
+        espace: str = ESPACE,
+        *,
+        delai_s: float = DELAI_S,
     ) -> None:
         self.url = url.rstrip("/")
         self.espace = espace
         self.alias_fragments = f"{espace}-fragments"
         self.collection_etat = f"{espace}-index-etat"
-        self._client = httpx.Client(base_url=self.url, transport=transport, timeout=DELAI_S)
+        self._client = httpx.Client(base_url=self.url, transport=transport, timeout=delai_s)
 
     def close(self) -> None:
         self._client.close()

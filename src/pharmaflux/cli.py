@@ -2080,7 +2080,7 @@ def index_construire(
                         encodeur_,
                         fragments,
                         cache,
-                        lambda m: typer.echo(f"{m} ; résident max {_resident_max()} Mo", err=True),
+                        lambda m: typer.echo(f"{m} ; maximum {_resident_max()} Mio", err=True),
                         reduit=cis or (),
                     )
             finally:
@@ -2103,20 +2103,26 @@ def index_construire(
 
 
 def _resident_max(qui: int | None = None) -> int:
-    """Le résident maximal, en Mo, de ce processus ou de ses sous-processus (addendum 1 J)."""
+    """Le résident maximal, en Mio, de ce processus ou de ses sous-processus (addendum 1 J).
+
+    En Mio (2²⁰ octets), comme le journal de la chaîne et le plafond ``MemoryMax=512M`` : la
+    mission 10 l'écrivait en Mo décimaux, qui se lisaient à tort contre un seuil en Mio.
+    """
     import resource
 
-    octets = 1 if sys.platform == "darwin" else 1024  # ru_maxrss : octets sur macOS, Ko sous Linux
+    octets = 1 if sys.platform == "darwin" else 1024  # ru_maxrss : octets sur macOS, Kio sous Linux
     qui = resource.RUSAGE_SELF if qui is None else qui
-    return resource.getrusage(qui).ru_maxrss * octets // 1_000_000
+    return resource.getrusage(qui).ru_maxrss * octets // (1 << 20)
 
 
 def _memoire_des_deux_processus() -> str:
+    """Le maximum de chaque processus sur toute sa vie : « processus principal » compte aussi
+    l'écriture dans Qdrant, pas seulement l'encodage (mission 11, C)."""
     import resource
 
     return (
-        f"résident maximal : encodage {_resident_max()} Mo, fragments (sous-processus)"
-        f" {_resident_max(resource.RUSAGE_CHILDREN)} Mo"
+        f"résident maximal : processus principal {_resident_max()} Mio, fragments"
+        f" (sous-processus) {_resident_max(resource.RUSAGE_CHILDREN)} Mio"
     )
 
 

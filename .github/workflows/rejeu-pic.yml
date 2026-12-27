@@ -1,0 +1,76 @@
+# Mission 11, palier 2 (B) : rejouer le pic de l'étape index du 09/12, sur Linux amd64 comme le
+# VPS, sous les limites de son unité. Toujours à la demande de beko, jamais par un push :
+# - avant la fusion, en posant l'étiquette « rejeu-pic » sur la PR (GitHub ne lance
+#   workflow_dispatch que pour un fichier présent sur la branche par défaut). Seul l'événement
+#   « labeled » est retenu : les autres événements de la PR ne lancent pas ce workflow, et une
+#   autre étiquette donne un job sauté, qui ne bloque rien. Pour relancer : retirer l'étiquette,
+#   puis la remettre ;
+# - après la fusion, par gh workflow run rejeu-pic.yml.
+# Aucun appel réseau vers les sources de données ; seul le modèle épinglé est téléchargé, comme
+# dans ci.yml, et vérifié par son sha256.
+name: rejeu-pic
+
+on:
+  workflow_dispatch:
+    inputs:
+      repetitions:
+        description: "Processus neufs par jeu et par réglage des fils"
+        required: false
+        default: "20"
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  rejeu:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'rejeu-pic'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Installer uv (avec cache)
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          enable-cache: true
+
+      - name: Installer les dépendances (verrouillées)
+        run: uv sync --frozen
+
+      - name: Cache du modèle épinglé
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/pharmaflux-modeles
+          key: modele-${{ hashFiles('src/pharmaflux/index/modeles/e5-small-int8.toml') }}
+
+      - name: Modèle épinglé (e5-small-int8, sha256 vérifiés)
+        run: |
+          uv run pharmaflux index modele installer e5-small-int8
+          uv run pharmaflux index modele verifier e5-small-int8
+
+      # Les limites de pharmaflux-chaine.service qui pèsent sur la mémoire et les fils :
+      # 512 Mio sans échange, un cœur, /proc réduit au processus (ONNX Runtime ne lit alors pas
+      # /proc/cpuinfo, comme sur le VPS). Le script tourne sous le compte du runner.
+      - name: Le rejeu, sous les limites de l'unité du VPS
+        env:
+          # 20 quand l'entrée est absente (le déclenchement par l'étiquette n'en a pas).
+          REPETITIONS: ${{ inputs.repetitions || '20' }}
+        run: |
+          nproc
+          sudo systemd-run --wait --pipe --collect \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$PWD" \
+            --setenv=HOME="$HOME" --setenv=PHARMAFLUX_MODELES="$HOME/pharmaflux-modeles" \
+            -p MemoryMax=512M -p MemorySwapMax=0 -p CPUQuota=100% \
+            -p ProtectProc=invisible -p ProcSubset=pid \
+            "$PWD/.venv/bin/python" -I infra/index/rejouer_pic.py \
+            --repetitions "$REPETITIONS" --sortie "$PWD/rejeu-pic.jsonl"
+
+      - name: Déposer les mesures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rejeu-pic
+          path: rejeu-pic.jsonl
+          retention-days: 30
