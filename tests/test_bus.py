@@ -12,6 +12,7 @@ import hashlib
 import json
 import re
 import threading
+import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -922,7 +923,12 @@ class _RegistreLocal(BaseHTTPRequestHandler):
 
     Comme celui de Redpanda : après le 404 d'une recherche, il ferme la connexion sans
     ``Connection: close`` quand ``fermer_sans_dire`` est vrai ; sinon, il la garderait ouverte.
+    La fermeture est **tardive** (``RETARD_S``) : l'appel suivant est déjà parti quand elle arrive.
+    Une fermeture immédiate serait vue par ``httpx`` avant de réutiliser la connexion, et ne
+    couperait rien (relecture 1 de la mission 11).
     """
+
+    RETARD_S: ClassVar[float] = 0.05
 
     protocol_version = "HTTP/1.1"
     requetes: ClassVar[list[tuple[int, str, str]]] = []  # (port du client, méthode, chemin)
@@ -950,6 +956,7 @@ class _RegistreLocal(BaseHTTPRequestHandler):
             return
         self._repondre(404, {"error_code": 40401, "message": "Subject not found."})
         if type(self).fermer_sans_dire and self.path.startswith("/subjects/"):
+            time.sleep(self.RETARD_S)  # la réponse est partie ; le client peut enchaîner
             self.close_connection = True  # la prise se ferme, sans l'annoncer
 
 
@@ -999,8 +1006,9 @@ def test_contre_epreuve_sans_le_remede_l_enregistrement_reprend_la_connexion(
 def test_aucun_reessai_quand_le_registre_ferme_sans_le_dire(
     registre_local: tuple[str, type[_RegistreLocal]],
 ) -> None:
-    """La signature de Redpanda (mission 11) : la connexion fermée sans un mot après le 404 de
-    la recherche. Cinquante enregistrements de suite passent sans un seul réessai."""
+    """La course de Redpanda (mission 11) : après le 404 de la recherche, le serveur ferme la
+    connexion sans un mot, 50 ms plus tard, quand l'enregistrement serait déjà parti dessus.
+    Avec le remède, cinquante enregistrements de suite passent sans un seul réessai."""
     url, serveur = registre_local
     serveur.fermer_sans_dire = True
     with Registre(url) as r:
@@ -1012,3 +1020,18 @@ def test_aucun_reessai_quand_le_registre_ferme_sans_le_dire(
         assert r.reessais == 0
     assert registre.REESSAIS == []
     assert sum(chemin.endswith("/versions") for _, _, chemin in serveur.requetes) == 50
+
+
+def test_contre_epreuve_sans_le_remede_la_fermeture_tardive_coupe_des_appels(
+    registre_local: tuple[str, type[_RegistreLocal]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """La contre-épreuve (relecture 1) : sans ``Connection: close``, le même serveur coupe des
+    enregistrements, et le test précédent échouerait. Au moins un réessai, sans compte exact : la
+    course dépend de la machine. ``reessais_isoles`` les garde hors du compte de la session."""
+    monkeypatch.setattr(registre, "FERMER", {})
+    url, serveur = registre_local
+    serveur.fermer_sans_dire = True
+    with Registre(url, dormir=lambda _: None) as r:  # sans l'attente entre deux essais
+        for rang in range(10):
+            assert r.enregistrer(f"s{rang}", {"type": "object"}).nouveau
+        assert r.reessais >= 1, "sans le remède, la fermeture tardive coupe au moins un appel"

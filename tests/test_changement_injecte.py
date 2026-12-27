@@ -44,6 +44,7 @@ VARIABLE_DERIVE = "PHARMAFLUX_CHAINE_DERIVE"
 CIS = "65999556"  # LARIAM 250 mg, comprimé sécable : « Rupture de stock » dans le jeu
 AVANT = b"65999556\t\t1\tRupture de stock\t25/06/2026\t08/10/2026\t\t"
 QUESTION = "LARIAM 250 mg est-il en rupture de stock ?"
+FRAGMENT_PERIME = "le fragment de disponibilité fourni est périmé"
 
 
 @pytest.fixture
@@ -158,7 +159,8 @@ def _verifier_ce_que_l_assistant_fournirait(qdrant: Any, monkeypatch: pytest.Mon
         for r in prepare.resultats
         if r.charge["code_cis"] == CIS and r.charge["section"] == "disponibilite"
     ]
-    assert fournis and all("Remise à disposition" in t for t in fournis), fournis
+    assert fournis, "aucun fragment de disponibilité fourni"
+    assert all("Remise à disposition" in t for t in fournis), f"{FRAGMENT_PERIME} : {fournis}"
     assert "Rupture de stock" not in "".join(fournis)
     # Le texte même que le LLM recevrait : le bloc de ce fragment, dans le contenu de l'appel.
     blocs = prepare.contenu.split("<<<FRAGMENTS>>>")[1].split("<<<FIN>>>")[0].split("\n[")
@@ -301,12 +303,13 @@ def test_contre_epreuve_la_verification_4d_refuse_un_index_perime(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """…et échoue sur un index resté à « Rupture de stock » : elle détecte bien un fragment
-    périmé fourni au LLM."""
+    périmé fourni au LLM. Le message attendu est celui du contenu du fragment : une autre
+    assertion ne ferait pas passer ce test (relecture 1)."""
     from tests.test_index_maj import client
 
     simule = _index_simule(tmp_path, ("1", "Rupture de stock"))
     with (
         client(simule) as qdrant,
-        pytest.raises(AssertionError),
+        pytest.raises(AssertionError, match=FRAGMENT_PERIME),
     ):
         _verifier_ce_que_l_assistant_fournirait(qdrant, monkeypatch)

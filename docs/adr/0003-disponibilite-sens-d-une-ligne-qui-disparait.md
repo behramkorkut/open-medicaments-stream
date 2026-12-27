@@ -68,7 +68,8 @@ du 24/10 au 24/12/2026, de 703 à 733 lignes.
   04/12. L'ANSM a donc retiré la tension avant de publier la remise. Si l'on avait lu la
   disparition comme une remise, on aurait eu raison par hasard ; on l'aurait affirmé une semaine
   avant la source.
-- **Sept médicaments ont quitté le fichier sans remise annoncée**, et aucun autre n'est revenu.
+- **Sept médicaments sur 34 ont quitté le fichier sans remise annoncée**, le trandolapril compris.
+  Il est le seul revenu ; les six autres sont toujours absents du fichier au 24/12.
 
 **Le critère d'origine n'est pas atteint** : trente disparitions au moins, dont quatre sur cinq
 après un statut 4 ou 3. Compté par ligne, 48 % seulement ; compté par médicament, 79 %, pour
@@ -80,12 +81,13 @@ après un statut 4 ou 3. Compté par ligne, 48 % seulement ; compté par médica
 - **« Après une remise ou un arrêt » devient un constat chiffré**, pas une règle : 27 sur 34.
 - **La règle est gardée, et elle sort renforcée** : une disparition n'est jamais lue comme une
   remise à disposition. Le trandolapril montre que la disparition peut précéder la remise
-  publiée ; les sept départs directs, qu'elle peut n'en avoir aucune.
+  publiée ; les six autres départs directs, qu'une remise ne la suit pas toujours.
 - **Rien ne change au calcul** (événements, silver, gold, index), ni à la phrase de l'assistant.
 
 **Pourquoi l'accepter malgré le critère manqué** : le critère devait départager deux lectures.
-Les observations ne soutiennent pas la lecture du PRD v0.1 (« remise probable ») : une
-disparition sur cinq n'a pas de remise du tout, et la seule qui en a eu une l'a eue après coup.
+Les observations ne soutiennent pas la lecture du PRD v0.1 (« remise probable ») : sept
+médicaments sur 34 sont partis sans remise annoncée, et un seul est revenu, avec une remise
+publiée après coup.
 Elles confirment la lecture prudente, qui ne déduit rien. Rester « proposé » attendrait un
 chiffre qui ne changerait pas la décision.
 

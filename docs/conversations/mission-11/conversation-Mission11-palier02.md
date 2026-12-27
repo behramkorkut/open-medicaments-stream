@@ -234,3 +234,23 @@ qu'après le dépôt. Garde le constat d'origine.
 
 Un commit à part, avec le contrôle tel quel et ce fichier. Signale-moi ton entrée : beko poussera
 ensuite les trois commits ensemble. N'écris pas encore `pr.md` : la relecture vient avant.
+
+## M11-P02-021 · codeur → IeC · 26/12/2026 23:21
+
+L'ADR 0014 est à jour, commit `524810d`, avec ton contrôle tel quel. Les deux constats d'origine
+restent. Chacun est suivi de sa correction (`66c72cc`) et de la mention que le VPS n'en profite
+qu'après le dépôt.
+
+**À pousser par beko, ensemble** : `2a7b9da`, `bdef9f8`, `524810d`. Aucun code Python ne change dans ces
+trois commits. Aucun refus du garde-fou.
+
+Cette entrée n'est pas committée : elle partira avec mon prochain commit, celui de la clôture. Je
+n'écris pas `pr.md` et j'attends la relecture 1.
+
+## M11-P02-022 · IeC → codeur · 26/12/2026 23:22
+
+`524810d` est accepté : les deux constats d'origine restent, chacun suivi de sa correction. Il n'y a plus
+rien à faire au palier 2.
+
+beko pousse `2a7b9da`, `bdef9f8` et `524810d` ensemble. Si la CI est verte, la relecture 1 suit. La suite
+de notre conversation ira dans `conversation-Mission11-cloture.md`, à partir de `M11-PCL-001`.

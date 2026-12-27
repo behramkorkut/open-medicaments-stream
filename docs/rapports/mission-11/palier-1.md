@@ -126,3 +126,10 @@ Au run 51593400718 (sur `c965621`), `integration` est vert, avec zéro réessai 
 `verifier` a été coupé par sa limite de 10 minutes : tests en 9 min 14 s, coupure à 10 min 8 s pendant
 le contrôle du garde-fou. La limite passe à **15 minutes** dans `ci.yml`. Le YAML est lisible
 (`ruby -ryaml`). La série de cinq runs repart à zéro après le push.
+
+### Après la relecture 1 (27/12/2026)
+
+Jusqu'ici, `test_aucun_reessai_quand_le_registre_ferme_sans_le_dire` ne pouvait pas échouer : son
+serveur fermait la connexion tout de suite, et `httpx` en ouvrait une neuve même sans le remède. La
+fermeture arrive maintenant 50 ms après le 404, et une contre-épreuve permanente montre que des
+appels sont coupés sans le remède. Mesures dans `reponse-relecture-1.md`.
