@@ -150,6 +150,15 @@ contre arm64, images multi-architecture) et la version de Compose (le bloc
 
 ## Conséquences
 
+- **Le client du registre et ses coupures** (missions 07 et 11). Un appel
+  coupé sans réponse est réessayé deux fois, après 0,2 puis 0,8 s, et chaque
+  réessai est écrit. La cause a été trouvée à la mission 11 : après un 404 à
+  `POST /subjects/<sujet>` (la recherche d'un schéma sur un sujet neuf), le
+  registre de Redpanda v26.2.6 ferme la connexion sans `Connection: close`,
+  et l'appel suivant, `POST …/versions`, partait parfois dessus. Chaque appel
+  qui peut rendre 404 envoie donc `Connection: close`. Dans les tests
+  d'intégration, un seul réessai fait échouer la session, et le test de
+  reproduction (150 cycles) en exige zéro.
 - Le Lot 2 lit onze topics ordonnés par médicament, dédoublonne par `id`
   (en-tête ou valeur), et trouve dans `fichier` d'où vient un doublon.
 - Rebâtir le bus est une opération normale et documentée ; réécrire un

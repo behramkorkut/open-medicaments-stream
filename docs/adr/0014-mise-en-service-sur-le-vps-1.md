@@ -117,18 +117,27 @@ source ; tout le reste est dérivé et se rebâtit.
     principal, et la cause n'est pas trouvée (`docs/rapports/mission-10/pic-index-09-12.md`).
     - **Le risque** : la marge n'était que de 13 Mio. Si le pic dépend des textes et passe 512 Mio
       dans un même appel à l'encodeur, la chaîne se bloque à cet appel jusqu'à un geste.
-    - La suite est à la mission 11. Un second passage au-dessus de 450 Mio avant la fusion
-      rouvrirait la décision.
+    - **La mission 11 l'a rejoué sans le reproduire** (26/12) : 80 processus neufs sur le runner de
+      la CI, sous les limites de l'unité, de 392 à 394 Mio, aucun tué. Ni les lots ni les fils ne
+      changent. Le runner n'est pas le VPS, et un pic rare reste possible : la cause est inconnue.
+    - Chaque ligne d'avancée de l'étape donne maintenant le maximum du processus. Un nouveau
+      passage au-dessus de 450 Mio se situera donc dans le journal, et rouvrirait la décision
+      (`docs/rapports/mission-11/conclusion-pic.md`).
   - **Un arrêt pendant la conclusion d'un passage** (SIGTERM après la dernière étape, pendant que
     la chaîne interroge Qdrant) perd la ligne de ce passage au journal ; ce que les étapes ont
-    écrit reste. La fenêtre est courte. Le correctif est reporté à la mission 11, pour ne pas
+    écrit reste. La fenêtre est courte. Le correctif a été reporté à la mission 11, pour ne pas
     changer le code observé.
+    - **Corrigé par la mission 11** (`66c72cc`) : les signaux sont ignorés dès la dernière étape
+      rendue, et Qdrant a 5 s pour répondre. Le VPS n'en profite qu'après le dépôt de cette version.
   - L'âge de la dernière vérification.
   - Un passage à vide qui dépasserait la minute : il faudrait un court-circuit quand le silver
     n'a rien reçu.
 - **Un écart connu.** Les variables `MONITOR_*` n'arrivent pas au passage : systemd voit deux
   déclencheurs, la même collecte par `OnSuccess=` et par `OnFailure=`. Le champ `declencheur`
-  est donc vide. Il n'est qu'informatif, et le correctif est reporté à la mission 11.
+  est donc vide. Il n'est qu'informatif, et le correctif a été reporté à la mission 11.
+  - **Corrigé par la mission 11** (`66c72cc`) : le champ se lit dans le manifeste, où il nomme le
+    dernier passage de collecte. Les unités ne changent pas. Le VPS n'en profite qu'après le dépôt
+    de cette version, et les passages déjà écrits au journal gardent un champ vide.
 
 ## Options écartées
 

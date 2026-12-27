@@ -106,4 +106,5 @@ addopts = "--strict-markers -rs"
 markers = [
     "integration: a besoin du Redpanda local (docker compose -p pharmaflux up -d) ; sauté sinon, et dit",
     "modele: a besoin des fichiers épinglés du modèle (PHARMAFLUX_MODELES) ; sauté sinon, et dit",
+    "chaine: a besoin d'un dérivé bâti par la chaîne sur le jeu et de ses services (PHARMAFLUX_CHAINE_DERIVE, la CI) ; sauté sinon, et dit",
 ]

@@ -30,13 +30,11 @@ from pharmaflux.chaine.sante import COURTIER, QDRANT, REGISTRE
 from pharmaflux.collecte import manifeste
 
 GENRE = "passage"
-# Les variables que systemd passe à l'unité lancée par OnSuccess= ou OnFailure= (systemd.exec).
-VARIABLES_DECLENCHEUR = {
-    "unite": "MONITOR_UNIT",
-    "resultat": "MONITOR_SERVICE_RESULT",
-    "code_sortie": "MONITOR_EXIT_CODE",
-    "statut_sortie": "MONITOR_EXIT_STATUS",
-}
+# Le genre qui bâtit le dérivé : le tout premier passage horaire compte ses archives depuis lui.
+GENRE_REMPLISSAGE = "remplissage"
+# Le délai d'un appel à Qdrant pendant la conclusion : les signaux y sont ignorés, et systemd
+# tue l'unité 90 s après SIGTERM (mission 11, C). Sans réponse, le champ vaut « inconnu ».
+DELAI_CONCLUSION_S = 5.0
 GESTE_SANS_INDEX = (
     "si l'index manque ou a changé de format : relancer le remplissage"
     " (pharmaflux-remplissage.service)"
@@ -114,37 +112,46 @@ def controle(chemins: Chemins, modele: str) -> Callable[[], str | None]:
     return verifier
 
 
-def declencheur(environnement: dict[str, str] | None = None) -> dict[str, str] | None:
-    """L'unité qui a lancé le passage et son résultat, d'après systemd ; None à la main."""
-    variables = os.environ if environnement is None else environnement
-    valeurs = {
-        cle: variables[nom] for cle, nom in VARIABLES_DECLENCHEUR.items() if nom in variables
-    }
-    return valeurs or None
-
-
 def _lignes_precedentes(passages: Path) -> tuple[int | None, str | None]:
     """Le nombre de lignes du manifeste au départ du dernier passage horaire, et le départ du
-    dernier passage de tout genre (pour le premier passage horaire)."""
+    dernier remplissage (pour le tout premier passage horaire).
+
+    Le repère du premier passage est le remplissage, et non le dernier passage de tout genre :
+    une vérification lancée entre le remplissage et la mise en service (le 15/11 sur le VPS)
+    aurait sinon caché les archives arrivées avant elle (mission 11, C, ``horaire.py:131``).
+    """
     lignes, depart = None, None
     for ancien in journal.lire(passages):
-        depart = ancien.get("debut", depart)
+        if ancien.get("genre") == GENRE_REMPLISSAGE:
+            depart = ancien.get("debut", depart)
         if ancien.get("genre") == GENRE and isinstance(ancien.get("manifeste"), dict):
             lignes = ancien["manifeste"].get("lignes", lignes)
     return lignes, depart
 
 
 def archives_nouvelles(chemins: Chemins) -> dict[str, Any]:
-    """Les archives écrites par la collecte depuis le passage horaire précédent.
+    """Les archives écrites par la collecte depuis le passage horaire précédent, et le
+    passage de collecte qui a lancé celui-ci (``declencheur``).
 
     Le critère d'un changement est ``chemin_archive`` non nul (§0 C), pas le statut. Sans
     passage horaire avant lui, ce sont les archives écrites depuis le départ du dernier
-    passage de la chaîne (le remplissage).
+    remplissage.
+
+    **Le déclencheur** (mission 11, C) est le dernier passage de collecte du manifeste : son
+    identifiant, ses lignes et ses lignes en erreur. systemd ne passe pas ``MONITOR_*`` quand la
+    même unité est nommée par ``OnSuccess=`` et ``OnFailure=`` : le champ restait vide. Une
+    collecte tuée avant d'écrire ne se nomme pas ; elle se voit quand le déclencheur est celui
+    du passage horaire précédent. None : aucun passage de collecte au manifeste.
     """
     precedentes, depart = _lignes_precedentes(chemins.passages)
     archives: list[dict[str, Any]] = []
     rang = 0
+    dernier: dict[str, Any] | None = None
     for rang, ligne in enumerate(manifeste.parcourir(chemins.racine), start=1):
+        if dernier is None or dernier["passage_collecte"] != ligne.passage_id:
+            dernier = {"passage_collecte": ligne.passage_id, "lignes": 0, "erreurs": 0}
+        dernier["lignes"] += 1
+        dernier["erreurs"] += ligne.statut == manifeste.Statut.ERREUR
         if ligne.chemin_archive is None:
             continue
         if precedentes is not None:
@@ -160,7 +167,7 @@ def archives_nouvelles(chemins: Chemins) -> dict[str, Any]:
                     "chemin_archive": ligne.chemin_archive,
                 }
             )
-    return {"manifeste": {"lignes": rang}, "archives": archives}
+    return {"declencheur": dernier, "manifeste": {"lignes": rang}, "archives": archives}
 
 
 def _instant(valeur: str) -> str:
@@ -170,7 +177,7 @@ def _instant(valeur: str) -> str:
 
 def complements(chemins: Chemins) -> Callable[[], dict[str, Any]]:
     def relever() -> dict[str, Any]:
-        return {"declencheur": declencheur(), **archives_nouvelles(chemins)}
+        return archives_nouvelles(chemins)
 
     return relever
 
@@ -188,7 +195,9 @@ def collections_orphelines() -> list[str] | None:
     )
 
     try:
-        with Qdrant(os.environ.get(VARIABLE_QDRANT) or QDRANT_PAR_DEFAUT) as client:
+        with Qdrant(
+            os.environ.get(VARIABLE_QDRANT) or QDRANT_PAR_DEFAUT, delai_s=DELAI_CONCLUSION_S
+        ) as client:
             designees = set(client.alias().values())
             return [
                 nom
@@ -202,13 +211,17 @@ def collections_orphelines() -> list[str] | None:
 def conclure(
     chemins: Chemins, modele: str, *, orphelines: Callable[[], list[str] | None]
 ) -> Callable[[str, int], dict[str, Any]]:
-    """Après les étapes : les collections orphelines, et le témoin écrit s'il manquait."""
+    """Après les étapes : les collections orphelines, et le témoin écrit s'il manquait.
 
-    def finir(issue: str, _code: int) -> dict[str, Any]:
+    Le témoin ne s'écrit qu'en code 0, comme au remplissage : un passage complet avec un échec
+    circonscrit (``publier`` 3, code 1) ne l'écrit pas (mission 11, C, ``horaire.py:211``).
+    """
+
+    def finir(issue: str, code: int) -> dict[str, Any]:
         from pharmaflux.chaine.passage import COMPLET, commit_du_code
 
         releves: dict[str, Any] = {"collections_orphelines": orphelines()}
-        if issue == COMPLET and formats.lire(chemins.formats) is None:
+        if issue == COMPLET and code == 0 and formats.lire(chemins.formats) is None:
             formats.ecrire(
                 chemins.formats,
                 formats=formats.attendus(modele),
