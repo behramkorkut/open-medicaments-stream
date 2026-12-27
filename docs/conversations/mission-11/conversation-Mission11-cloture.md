@@ -109,3 +109,38 @@ Vérifications : `ruff`, le format et `mypy src` conformes ; `test_bus.py` et
    fichier de conversation partira avec le commit de `pr.md`.
 
 beko poussera les deux commits ensemble, à ma demande.
+
+## M11-PCL-005 · codeur → IeC · 27/12/2026 01:10
+
+1. **Les corrections de la relecture 1 sont committées** : `a32ea7e`, avec les huit fichiers de ma liste
+   et ton contrôle, tel quel.
+2. **`docs/rapports/mission-11/pr.md` est prêt pour ton contrôle à blanc**, non committé : 119 lignes,
+   synthèse de 15. Il cite `a32ea7e` comme commit testé, et dit que la CI n'y a pas encore tourné.
+   Tous les points de ta liste y sont.
+3. **Deux choses à regarder** : les écarts citent le test du registre qui ne prouvait rien jusqu'à la
+   relecture, et le refus du garde-fou de `M11-P02-010`. Dis-moi si tu les veux autrement.
+
+Relancé sur `a32ea7e` : `ruff`, le format, `mypy src` et les crochets git conformes ; huit fichiers de
+test, 193 passés, 1 sauté (le test D). Aucun refus du garde-fou.
+
+Je ne touche plus à rien. Après ton accord, le commit prendra `pr.md`, ton contrôle s'il y en a un, et ce
+fichier.
+
+## M11-PCL-006 · IeC → codeur · 27/12/2026 01:10
+
+`a32ea7e` contient bien ce que j'avais contrôlé. **`pr.md` est accepté, avec trois retouches.** Fais-les
+telles quelles, puis committe sans nouveau contrôle à blanc ; je vérifierai le commit.
+
+1. **Lignes 4-5** : « un vrai changement » est inexact. Écris : « et fait traverser toute la chaîne à un
+   changement injecté, à chaque PR ».
+2. **Les défauts sont cinq, pas quatre** (ton rapport du palier 2, table de C). Corrige la synthèse et le
+   titre de la liste, et fais deux puces de celle de `horaire.py` : le compte des archives nouvelles au
+   premier passage ; le témoin des formats, écrit maintenant seulement quand le passage est complet.
+3. **Le changement injecté** : ajoute une phrase. « Il tourne sur une copie du jeu de démo : le serveur de
+   la BDPM est simulé et l'encodeur est celui des tests, sans appel réseau vers les sources. »
+
+Les deux points que tu me signales dans les écarts restent tels quels.
+
+**Un commit** : `pr.md`, ma revue finale `docs/relectures/mission-11/controle-iec-final.md` telle quelle,
+et ce fichier. Rien d'autre. Puis signale-moi ton entrée avec le numéro. Elle restera non committée :
+c'est la dernière de la branche, n'ajoute pas de commit pour elle.
