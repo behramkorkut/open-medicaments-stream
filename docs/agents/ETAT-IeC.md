@@ -4,7 +4,7 @@ Le point de reprise d'une session de l'ingénieur en chef. **Une session neuve l
 après `CLAUDE.md` et `docs/agents/processus.md`. L'IeC le tient à jour à chaque étape. beko le
 committe sur `main`.
 
-**Mis à jour le 27/12/2026 à 01:11 (heure de Paris).**
+**Mis à jour le 27/12/2026 à 01:47 (heure de Paris).**
 
 ## Où on en est
 
@@ -41,15 +41,14 @@ brouillon sur `behramkorkut/open-medicaments-stream`.
 
 ## La prochaine étape
 
-1. **`main` ne se pousse pas encore.** Un push de `main` lance aussi la CI, et `main` n'a pas les
-   correctifs de la mission 11 : trois de ses quatre derniers runs sont rouges. Ses commits locaux
-   partiront au moment de la fusion.
-2. **La relecture 1 est CONFORME** sur `524810d` (27/12), ses corrections sont committées (`a32ea7e`).
-   `pr.md` et la revue finale (`controle-iec-final.md`, feu vert si la CI du sommet est verte) sont
-   dans `48479d6`, vérifié par l'IeC.
-3. **beko pousse la branche** (`a32ea7e` et `48479d6`), **l'IeC lit la CI de `48479d6`.** Si elle est
-   verte : beko met à jour le titre et la description de la PR 12 depuis `pr.md`, la sort du brouillon
-   et la fusionne. `publier-mission.sh` ne convient pas ici, puisque la PR existe déjà.
+1. **La CI de `48479d6` est verte** (run 52029918077, tentative 1) : `verifier` 1 067 passés et 21
+   sautés ; intégration 15, vrai modèle 5, test D passé (59,9 s) ; `integration` : 17 min 44 s sur 30.
+   La condition de la revue finale (`controle-iec-final.md`) est remplie : **feu vert pour la fusion**.
+2. **beko fusionne la PR 12** : titre et description depuis `pr.md`, sortie du brouillon, puis
+   `gh pr merge 12 --merge`. `publier-mission.sh` ne convient pas ici, puisque la PR existe déjà.
+3. **`main` se pousse après la fusion, pas avant** : ses commits locaux n'ont pas les correctifs de la
+   mission 11. beko récupère la fusion par `git pull --no-rebase --no-edit` (jamais de rebase : ce
+   fichier cite des numéros de commits), puis pousse `main`. L'IeC lit la CI de `main`.
 4. Le dépôt sur le VPS par beko, qui rouvre le compte du codeur le jour même, selon la procédure
    « Mettre à jour après la clôture » (`infra/vps/README.md`). La mission est close quand la
    vérification est conforme.
