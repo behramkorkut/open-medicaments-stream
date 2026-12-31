@@ -4,12 +4,12 @@ Le point de reprise d'une session de l'ingénieur en chef. **Une session neuve l
 après `CLAUDE.md` et `docs/agents/processus.md`. L'IeC le tient à jour à chaque étape. beko le
 committe sur `main`.
 
-**Mis à jour le 27/12/2026 à 01:47 (heure de Paris).**
+**Mis à jour le 31/12/2026 à 20:06 (heure de Paris).**
 
 ## Où on en est
 
-**Mission 11 : fiabiliser la CI et la chaîne.** Branche `mission-11-fiabiliser-puis-api`, PR 12 en
-brouillon sur `behramkorkut/open-medicaments-stream`.
+**Mission 11 : fiabiliser la CI et la chaîne.** Branche `mission-11-fiabiliser-puis-api`, PR 12
+**fusionnée** le 27/12 (`33d028d`) sur `behramkorkut/open-medicaments-stream`. Reste le dépôt sur le VPS.
 
 - **Ordre** : `docs/missions/mission-11-fiabiliser-puis-api.md`. L'addendum 1 (`5506f47`) a tranché
   le §0. L'addendum 2 (`f99e4f7`, 24/12) arrête la mission après le palier 2. L'assistant IA n'est
@@ -41,17 +41,13 @@ brouillon sur `behramkorkut/open-medicaments-stream`.
 
 ## La prochaine étape
 
-1. **La CI de `48479d6` est verte** (run 52029918077, tentative 1) : `verifier` 1 067 passés et 21
-   sautés ; intégration 15, vrai modèle 5, test D passé (59,9 s) ; `integration` : 17 min 44 s sur 30.
-   La condition de la revue finale (`controle-iec-final.md`) est remplie : **feu vert pour la fusion**.
-2. **beko fusionne la PR 12** : titre et description depuis `pr.md`, sortie du brouillon, puis
-   `gh pr merge 12 --merge`. `publier-mission.sh` ne convient pas ici, puisque la PR existe déjà.
-3. **`main` se pousse après la fusion, pas avant** : ses commits locaux n'ont pas les correctifs de la
-   mission 11. beko récupère la fusion par `git pull --no-rebase --no-edit` (jamais de rebase : ce
-   fichier cite des numéros de commits), puis pousse `main`. L'IeC lit la CI de `main`.
-4. Le dépôt sur le VPS par beko, qui rouvre le compte du codeur le jour même, selon la procédure
-   « Mettre à jour après la clôture » (`infra/vps/README.md`). La mission est close quand la
-   vérification est conforme.
+1. **La fusion est faite** : `33d028d`, CI verte (run 52033833636). beko a poussé `main` (`f3d8cf6`),
+   dont le code est identique à `48479d6`.
+2. **La CI de `f3d8cf6` est verte** (run 52036073365, tentative 1).
+3. Ne jamais faire de rebase de `main` : ce fichier cite des numéros de commits.
+4. **Le dépôt de `f3d8cf6` sur le VPS, par beko** : toutes les commandes, dans l'ordre, sont dans
+   `docs/missions/mission-11-depot-vps.md`. Le compte du codeur se rouvre et se referme le jour même.
+   L'IeC lit les sorties que beko colle. Si elles sont conformes, la mission est close.
    La conversation de cette phase est dans `conversation-Mission11-cloture.md`.
 
 ## Les sessions
