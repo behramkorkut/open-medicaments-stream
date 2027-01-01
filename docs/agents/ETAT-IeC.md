@@ -4,12 +4,12 @@ Le point de reprise d'une session de l'ingénieur en chef. **Une session neuve l
 après `CLAUDE.md` et `docs/agents/processus.md`. L'IeC le tient à jour à chaque étape. beko le
 committe sur `main`.
 
-**Mis à jour le 31/12/2026 à 20:06 (heure de Paris).**
+**Mis à jour le 01/01/2027 à 16:54 (heure de Paris).**
 
 ## Où on en est
 
 **Mission 11 : fiabiliser la CI et la chaîne.** Branche `mission-11-fiabiliser-puis-api`, PR 12
-**fusionnée** le 27/12 (`33d028d`) sur `behramkorkut/open-medicaments-stream`. Reste le dépôt sur le VPS.
+**fusionnée** le 27/12 (`33d028d`) sur `behramkorkut/open-medicaments-stream`. Déployée sur le VPS et **close** le 01/01/2027.
 
 - **Ordre** : `docs/missions/mission-11-fiabiliser-puis-api.md`. L'addendum 1 (`5506f47`) a tranché
   le §0. L'addendum 2 (`f99e4f7`, 24/12) arrête la mission après le palier 2. L'assistant IA n'est
@@ -41,14 +41,23 @@ committe sur `main`.
 
 ## La prochaine étape
 
-1. **La fusion est faite** : `33d028d`, CI verte (run 52033833636). beko a poussé `main` (`f3d8cf6`),
-   dont le code est identique à `48479d6`.
-2. **La CI de `f3d8cf6` est verte** (run 52036073365, tentative 1).
-3. Ne jamais faire de rebase de `main` : ce fichier cite des numéros de commits.
-4. **Le dépôt de `f3d8cf6` sur le VPS, par beko** : toutes les commandes, dans l'ordre, sont dans
-   `docs/missions/mission-11-depot-vps.md`. Le compte du codeur se rouvre et se referme le jour même.
-   L'IeC lit les sorties que beko colle. Si elles sont conformes, la mission est close.
-   La conversation de cette phase est dans `conversation-Mission11-cloture.md`.
+**La mission 11 est close le 01/01/2027.** Rien n'est en cours. La suite est la mission 12, quand beko
+le décide.
+
+- **La fusion** : `33d028d`, CI verte (run 52033833636). `main` est poussé à `f3d8cf6`, CI verte
+  (run 52036073365, tentative 1), code identique à `48479d6`.
+- **Le dépôt sur le VPS**, fait par beko le 01/01/2027 avec `docs/missions/mission-11-depot-vps.md`.
+  L'IeC n'a pas lu les sorties brutes : beko les a collées dans une session parallèle, qui les a
+  rapportées ainsi.
+  - Version en service : `f3d8cf6`, à la place de `0e15a66`. Sept fichiers changés dans `src/`, rien
+    dans `infra/vps`, `infra/planification` ni `uv.lock`.
+  - Vérification de 14:39:55 UTC : `success`, code 0, en 449,6 s. La liste annonçait environ quatre
+    minutes : durée à comparer aux vérifications suivantes.
+  - Chaîne à jour, formats conformes, 20,9 Gio libres sur 37,6.
+  - Premier passage, 15:17:29 UTC : complet, code 0, `declencheur` rempli.
+  - Compte du codeur refermé (accès refusé, 255), clé effacée du Mac.
+  - Bloc `pharmaflux-vps` retiré de `~/.ssh/config`, selon beko.
+- Ne jamais faire de rebase de `main` : ce fichier cite des numéros de commits.
 
 ## Les sessions
 
@@ -70,7 +79,7 @@ committe sur `main`.
   entrées dans le fichier de conversation. Il ne committe ni ne pousse jamais. Son git est en
   lecture, plus `git fetch`. `gh` est en lecture seulement : `gh api`, `gh run rerun`, `gh pr …`
   en écriture et `git push` sont à beko.
-- **Le VPS** : le compte du codeur est fermé depuis le 22/12. Plus aucun agent n'y accède. Les
+- **Le VPS** : le compte du codeur est fermé (le 22/12, puis le 01/01 après le dépôt). Plus aucun agent n'y accède. Les
   relevés passent par beko (`ssh vps1`). Ne jamais recopier une IP ni un nom d'hôte.
 - **Alamel** : son dépôt est en lecture seule. Ne jamais toucher à ses conteneurs (`alamel-*`)
   sur le VPS-1 ni sur le Mac.
