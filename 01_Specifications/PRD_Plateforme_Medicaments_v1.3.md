@@ -2,8 +2,8 @@
 
 **Projet :** OpenMedicamentsStream (nom de code : Pharmaflux) — projet portfolio
 **Client :** client fictif — **direction santé d'une mutuelle** de taille moyenne (personas §3). Aucune donnée client : uniquement des données publiques réelles.
-**Version :** 1.2 _(après la mission 10 : la chaîne tourne seule sur le VPS-1 ; nom public OpenMedicamentsStream)_
-**Date :** 22 décembre 2026 _(v0.1 : 23 octobre 2026 ; v0.2 à v0.4 : 26 octobre 2026 ; v0.5 : 27 octobre 2026 ; v0.6 : 28 octobre 2026 ; v0.7 et v0.8 : 29 octobre 2026 ; v0.9 : 30 octobre 2026 ; v1.0 : 31 octobre 2026 ; v1.1 : 14 novembre 2026)_
+**Version :** 1.3 _(après la mission 11 : CI et chaîne fiabilisées ; l'assistant n'est plus développé, place à l'API en lecture et au serveur MCP)_
+**Date :** 1er janvier 2027 _(v0.1 : 23 octobre 2026 ; v0.2 à v0.4 : 26 octobre 2026 ; v0.5 : 27 octobre 2026 ; v0.6 : 28 octobre 2026 ; v0.7 et v0.8 : 29 octobre 2026 ; v0.9 : 30 octobre 2026 ; v1.0 : 31 octobre 2026 ; v1.1 : 14 novembre 2026 ; v1.2 : 22 décembre 2026)_
 **Auteur :** Behram Korkut
 
 **Sources de données (publiques, réelles) :**
@@ -38,6 +38,7 @@
 | 10 | PRD v1.0 : mission 08 faite (§4) ; indicateurs de l'assistant mesurés (§2.2) ; assistant gouverné : ce qui est fait, ce qui reste (§6.8) ; corpus des avis HAS précisé pour la mission 09 : collecte polie, texte non altéré, fragments d'avis, lien rendu par le code (§6.7, §6.8) ; crédits de l'API, échéance et budget de la mission 09 (§7.5) ; mémoire de l'assistant mesurée, risque sur les pages de la HAS (§9) ; jeu de questions v1 fait, v2 prévue (annexe B) | Mission 08 (30-31/10/2026) : PR #9, ADR 0012, contrôles des paliers 1 à 3, relecture 1, contrôle final ; ordre de la mission 09 |
 | 11 | PRD v1.1 : mission 09 faite (§4, §6.7, §6.8, annexe B) ; **la chaîne en service passe sur le VPS-1**, le Mac ne garde que le développement (§4, §10.1) ; Lot 3 redécoupé : mission 10 pour la mise en service, mission 11 pour l'API, l'interface et l'évaluation dans la CI (§4) ; crédits de l'API échus le 16/11, rien de prévu sans eux (§7.5) ; VPS-1 libéré par la pré-production d'Alamel, mise en veille (§9, §10.1) | Mission 09 (31/10-01/11/2026) : PR #10, ADR 0013, contrôles des paliers 1 à 4, deux décisions de l'IeC, relecture 1, contrôle final ; arrêt d'Alamel sur le VPS-1 et souhait de beko (14/11/2026) ; ordre de la mission 10 |
 | 12 | PRD v1.2 : **nom public OpenMedicamentsStream**, Pharmaflux reste le nom de code (en-tête, §10.2) ; mission 10 faite : la chaîne tourne seule sur le VPS-1 depuis le 15/11/2026, incident du 20/11 et lots bornés, délai médian de 60 s non tenu au 95ᵉ centile (§4) ; mission 11 : la CI et la chaîne fiabilisées d'abord, puis l'API et l'interface, hébergement décidé plus tard (§4) ; crédit de 100 $ jusqu'au 13/01/2027, plafond de 20 $ pour la mission 11 (§7.5) ; ADR 0003 en retard, revu par la mission 11 (§10.2) | Mission 10 (14/11-22/12/2026) : PR #11, ADR 0014, contrôles des paliers 1 à 4, deux observations, relectures 1 et 2, contrôle final, fermeture du compte du codeur ; décisions de beko du 22/12/2026 ; ordre de la mission 11 |
+| 13 | PRD v1.3 : mission 11 faite, réduite à la CI et à la chaîne (§4, §9) ; **l'assistant IA n'est plus développé**, son code et ses tests restent (§4, §6.8) ; **API en lecture puis serveur MCP** confiés à la mission 12, en local, sans LLM (§4, §6.10) ; le serveur MCP quitte les extensions du Lot 6 (§4) ; interface Streamlit sans date (§6.10) ; crédit de l'API non utilisé, aucun budget (§7.5) ; ADR 0003 accepté (§9, §10.2) ; conditions avant toute ouverture au public (§7.4) | Mission 11 (22/12/2026-01/01/2027) : PR #12, addendums 1 à 3, contrôles des paliers 1 et 2, relecture 1, contrôle final, dépôt sur le VPS ; décisions de beko du 24/12/2026 et du 01/01/2027 ; ordre de la mission 12 |
 
 ---
 
@@ -177,20 +178,23 @@ Chaque lot est livrable et démontrable seul, dans l'ordre indiqué.
 
 - Indexation incrémentale : fiches médicament construites à partir du gold + avis HAS ; **mise à jour et suppression** des fragments quand la source change.
 - Retrieval hybride (repris de `governed-omop-rag`), réponses sourcées et datées, porte d'abstention, refus du conseil médical.
-- API (FastAPI) et interface (Streamlit).
+- API (FastAPI) en lecture et serveur MCP (mission 12) ; interface (Streamlit) sans date.
 - Évaluation automatique sur le jeu de référence à chaque PR ; test de fraîcheur de bout en bout.
 - _Découpage (revu le 30/10/2026), sur le Mac comme le Lot 2 :_
   - _**mission 07** (faite) : les fragments de la fiche médicament, l'index vectoriel et sa mise à jour incrémentale depuis le silver, sans LLM (§6.7). Elle a commencé par fiabiliser l'intégration continue ;_
   - _**mission 08** (faite) : l'assistant gouverné sur l'index de la BDPM : recherche hybride, réponses sourcées et datées, abstention, refus médical, jeu de questions v1 et son évaluation ;_
   - _**mission 09** (faite) : le corpus des avis HAS (ADR 0004) : la collecte de la première étape (les dossiers avec un avis depuis 2024), l'extraction sans altération, l'indexation, le lien de l'avis rendu sous la réponse, et le jeu de questions v2 ;_
   - _**mission 10** (faite) : la mise en service de la chaîne sur le VPS-1, de la collecte à l'index, avec la mesure du délai de traitement (§2.2) ;_
-  - _**mission 11** (revu le 22/12/2026) : d'abord la CI et la chaîne fiabilisées, avec le test de fraîcheur par changement injecté ; ensuite l'API, l'interface et l'évaluation dans la CI, sans appel à l'API Claude ; l'évaluation avec le crédit, par beko (§7.5). L'hébergement de l'API et de l'interface est décidé plus tard._
+  - _**mission 11** (faite, réduite le 24/12/2026) : la CI et la chaîne fiabilisées, avec le test de bout en bout par changement injecté ;_
+  - _**mission 12** : une couche de lecture commune, l'API au-dessus, puis le serveur MCP. Les changements et l'historique d'abord. En local, sans LLM ; l'hébergement et la vente se décident après._
+  - _L'interface, l'évaluation de l'assistant dans la CI et les reports de la mission 09 n'ont plus de mission prévue (décision de beko du 24/12/2026)._
 
   _L'assistant passe avant le corpus HAS : il se construit et se mesure sur l'index déjà vérifié, et la collecte vers `has-sante.fr`, une requête réseau vers un service public, demande une mission à elle._
 - _Avancement : la mission 07 (fusionnée le 30/10/2026) a livré l'index. La fiche du gold devient 72 296 fragments datés et prudents, encodés par multilingual-e5-small (int8, ONNX, tokenizer SentencePiece d'origine) dans Qdrant. Une mise à jour par incréments depuis le silver reste égale à la reconstruction complète, ce que `index verifier` contrôle. `make index` le montre après `make gold`, et la CI le lance du premier coup (ADR 0011)._
 - _La mission 08 (fusionnée le 31/10/2026) a livré l'assistant gouverné. La recherche est hybride (dense et BM25 dans Qdrant, fusionnées par RRF). Le refus médical et les abstentions dures se décident par des règles, avant le LLM. Claude Opus 5.5 rédige à partir de dix fragments, en sortie structurée ; le code vérifie chaque citation, chaque nombre et chaque date, puis rend lui-même les sources, leurs dates et l'instant de l'index. Sur le jeu v1 (88 questions) : 44 réponses justes sur 49, 22/22 abstentions et refus hors périmètre ou médicaux, aucune citation invalide, aucun conseil médical, 1,03 $ dépensés pour toute la mission, sous un plafond de 20 $. La clé de l'API reste dans le trousseau de beko ; aucun appel ne part d'un agent, des tests ou de la CI (ADR 0012)._
 - _La mission 09 (fusionnée le 01/11/2026) a livré le corpus des avis HAS (ADR 0013). 722 pages collectées poliment par beko (724 requêtes, aucune erreur), 721 extraites sans altération, une rejetée pour un vrai défaut de la page. Une page ne se rattache qu'aux fiches du référentiel : 121 pages sur 721, de médicaments récents surtout, restent dans l'archive hors de l'index, et y reviennent quand leur fiche entre au référentiel. Le code rend sous la réponse la page d'avis avec trois dates (l'avis, la mise en ligne, la consultation) ; le LLM ne voit aucune adresse. Jeu v2 (144 questions) : 88 réponses correctes sur 91, 26 liens rendus sur 26, aucune citation invalide, aucun conseil médical, aucun faux refus, 3,82 $ dépensés sous un plafond de 10 $. Chaque retouche a été mesurée sur des questions figées avant elle._
 - _La mission 10 (fusionnée le 12/12/2026) a mis la chaîne en service sur le VPS-1 (ADR 0014). Depuis le 15/11/2026, chaque collecte horaire déclenche les événements, le bus, le silver et la mise à jour de l'index, sous un compte sans droits et 512 Mo par passage. Le 20/11, un lot de 5 200 médicaments a fait tuer l'étape `index` cinq fois par son plafond ; la mise à jour par lots bornés l'a corrigé, et un lot de 1 478 médicaments est passé en une fois le 01/12. Sur 26 jours : 627 passages et 28 vérifications ; délai médian de 60 s, la cible de 60 s au 95ᵉ centile n'est donc pas tenue. Un pic de 499 Mio, le 09/12, reste sans cause (mission 11)._
+- _La mission 11 (fusionnée le 27/12/2026, en service sur le VPS depuis le 01/01/2027) a trouvé et traité la cause de la CI intermittente : le registre fermait la connexion après un 404 sans l'annoncer. Cinq runs verts de suite, 150 cycles chacun, zéro réessai. Un changement injecté traverse toute la chaîne à chaque PR, de la collecte à l'index. Le pic du 09/12 ne se reproduit pas (80 processus, 394 Mio au plus), et sa cause reste inconnue._
 
 ### Lot 4 — Volet assurance : dépense et exposition
 
@@ -207,7 +211,7 @@ Chaque lot est livrable et démontrable seul, dans l'ordre indiqué.
 
 ### Lot 6 — Extensions (optionnel)
 
-- Serveur MCP exposant la plateforme à des agents, avec garde-fous.
+- _Le serveur MCP est passé au Lot 3, mission 12 (01/01/2027)._
 - Sources supplémentaires : Open PHMEV, Open DAMIR, Annuaire Santé agrégé.
 - Démo publique hébergée.
 
@@ -322,6 +326,8 @@ Chaque lot est livrable et démontrable seul, dans l'ordre indiqué.
 
 ### 6.8 Assistant gouverné
 
+_**Plus développé depuis le 24/12/2026** (décision de beko). Son code et ses tests restent ; ce qui suit décrit ce qui existe. Aucun appel à l'API Claude n'est prévu._
+
 - Questions couvertes : disponibilité, alternatives du même groupe générique, taux de remboursement, avis SMR/ASMR, conditions de prescription, statut MITM, historique (« depuis quand ? »).
 - Chaque réponse cite ses sources avec leur date.
 - Abstention si l'information n'est pas dans le corpus ou est trop ancienne par rapport à la fraîcheur attendue.
@@ -353,8 +359,11 @@ Chaque lot est livrable et démontrable seul, dans l'ordre indiqué.
 
 ### 6.10 Interfaces
 
-- API REST : questions, fiche médicament, état à une date, indicateurs.
-- Interface Streamlit : assistant, journal des changements du jour, tableau de bord de fraîcheur.
+- **API REST, en lecture seule** (mission 12) : changements d'une période pour une liste de médicaments, historique, état à une date, fiche, alternatives, recherche d'un médicament, fraîcheur. Les indicateurs viendront avec le Lot 4.
+- **Serveur MCP** (mission 12) : les mêmes lectures, offertes à des agents. Des faits sourcés, jamais une réponse rédigée.
+- **Une seule couche de lecture** sous les deux. Chaque valeur porte sa source et sa date, chaque réponse l'instant de ses données ; une date hors de la fenêtre observée est refusée, et la prudence de l'ADR 0003 passe telle quelle.
+- **En local d'abord** : l'API sur `127.0.0.1`, le MCP par `stdio`. Aucun LLM.
+- Interface Streamlit : journal des changements du jour, tableau de bord de fraîcheur ; sans date.
 
 ---
 
@@ -384,7 +393,8 @@ Chaque lot est livrable et démontrable seul, dans l'ordre indiqué.
 
 - Aucune donnée personnelle dans le périmètre v1. Annuaire Santé : uniquement agrégé (Lot 6).
 - Licences respectées et citées : BDPM (citation de la source et de la date, sans altération), Licence Ouverte Etalab pour Open Medic.
-- L'assistant n'est pas un dispositif médical et le dit ; garde-fous testés.
+- L'assistant n'est pas un dispositif médical et le dit ; garde-fous testés. L'API et le serveur MCP le disent aussi.
+- **Avant toute ouverture au public ou vente** : licences de la BDPM et de la HAS relues pour un usage commercial, qualification de dispositif médical examinée avec un avis compétent, hébergement et authentification décidés par beko.
 - Note de positionnement vis-à-vis de l'AI Act (reprise de `governed-omop-rag/docs/ia_act.md`).
 
 ### 7.5 Coût
@@ -393,6 +403,7 @@ Chaque lot est livrable et démontrable seul, dans l'ordre indiqué.
 - _Lot 3 : 100 $ de crédits promotionnels de l'API Claude, accordés le 30/10/2026, qui **expirent le 16/11/2026 (UTC)** ; aucun moyen de paiement n'est enregistré, les crédits sont donc un plafond dur. **20 $ au plus pour la mission 08** (1,03 $ dépensés), **10 $ au plus pour la mission 09**, avant l'échéance. Chaque appel est compté (jetons et coût) dans un journal local ; une commande refuse de partir si elle dépasserait le plafond. Les tests et la CI n'appellent jamais l'API, et aucun appel ne part d'une session d'agent._
 - _Bilan au 14/11/2026 : 4,86 $ dépensés pour le Lot 3 (1,03 $ par la mission 08, 3,82 $ par la mission 09). Le reste des crédits échoit le 16/11. **La mission 10 ne fait aucun appel.** Toute mission qui appelle l'API ensuite (mission 11) suppose un crédit payant, que beko décide, avec un plafond de dépense réglé dans la console et le plafond de mission du journal local._
 - _Mission 10 : aucun appel. **Mission 11** : beko dispose de 100 $ de crédit offert jusqu'au **13/01/2027** ; **20 $ au plus** pour la mission, dans le même journal local et avec le même refus au-delà du plafond. Les appels ne partent que du terminal de beko, jamais d'un agent, des tests ou de la CI._
+- _Depuis le 24/12/2026 : ce plafond de 20 $ est **caduc**. La mission 11 n'a fait aucun appel, le crédit n'est pas utilisé, et la mission 12 n'en fait aucun._
 - Embeddings recalculés seulement pour les fragments modifiés.
 
 ### 7.6 Qualité du code
@@ -425,9 +436,11 @@ Chaque lot est livrable et démontrable seul, dans l'ordre indiqué.
 | **Fichier servi vide ou tronqué par la source**, sans erreur HTTP (observé le 26/10/2026) | Élevé | Faible | Archivé tel quel ; garde-fou de volume avant toute comparaison (§6.3) ; jamais d'événement `supprimee` en masse |
 | **Mémoire de pointe au-dessus du plafond du VPS** : 474 Mo au rejeu complet, contre 256 Mo pour l'unité systemd (mission 02) | Élevé | **Levé pour la chaîne** par la mission 03 : 118 à 149 Mo en flux ; `verifier-bus` monte à 190-230 Mo, sans cible. Mission 04 : `demo rejouer` (rejeu et publication du jeu de démo) 145 Mo résidents ; `evenements` de 0,7 à 35,8 Mo par entité sous `tracemalloc` | Plafond de l'unité gardé, au service de la pré-production voisine ; mesure à refaire sur le VPS, avec le bus, avant d'y lancer autre chose que la collecte. Le silver (mission 05) apporte PyArrow, PyIceberg et DuckDB. Leurs imports pèsent déjà 102 Mo résidents. Les commandes du silver mesurent de 123 à 424 Mo sur le jeu de démo : `consommer` 357, `construire` 272, `verifier` 310, `comparer` 424. **En v1, le silver et le gold tournent sur le Mac**, là où est le bus, avec un seuil d'alerte de 512 Mo par commande ; le VPS ne fait que collecter. Le gold (mission 06) monte de 312 à 470 Mo selon la commande ; la plus lourde, `questions verifier --entrepot`, laisse une quarantaine de mégaoctets de marge. L'index (mission 07) tient en deux processus : 411 à 424 Mo pour la construction, la mise à jour et la vérification, 446 Mo pour `chercher`, 470 Mo pour `evaluer`. Le tokenizer de la bibliothèque `tokenizers` et des lots de forme libre l'avaient fait monter à 2 185 Mo ; le fichier SentencePiece d'origine et quatre formes de lot fixes l'ont ramené sous le seuil. Une première construction à 624 Mo reste inexpliquée, et chaque construction affiche désormais son résident. L'assistant (mission 08) tient en un seul processus : 419 Mo pour le chemin complet, SDK importé, 439 à 462 Mo pour l'estimation d'une évaluation. Avec les avis (mission 09), `index verifier` monte à 502 Mo, à 10 Mo du seuil. **À partir de la mission 10, la chaîne tourne sur le VPS-1** (3,8 Go) : une commande à la fois, chacune plafonnée par son unité, et Pharmaflux sous 2 Go résidents, conteneurs compris |
 | **Changement de lisibilité invisible à la détection** : une brute illisible égale à la forme canonique de la valeur précédente ne produit aucun événement (§6.3) | Moyen | Faible (aucun cas observé) | Limite écrite dans l'ADR 0010 ; mission sur la détection, qui compare aussi les anomalies d'une ligne |
-| **Intégration continue intermittente** : le registre de schémas a coupé ses connexions pendant les tests d'intégration, dans la CI de `main` après la fusion de la mission 06, puis sur le Mac (1 passage sur 15), juste après la suppression des topics du test précédent ; la relance est passée | Faible | Moyenne | Correction au premier palier de la mission 07 : nettoyage des tests en fin de session, réessai borné quand le registre ne répond pas, diagnostic complet en CI ; une relance n'est pas une correction |
+| **Intégration continue intermittente** _(levé par la mission 11)_ : le registre de schémas a coupé ses connexions pendant les tests d'intégration, dans la CI de `main` après la fusion de la mission 06, puis sur le Mac (1 passage sur 15), juste après la suppression des topics du test précédent ; la relance est passée | Faible | Moyenne | Correction au premier palier de la mission 07 : nettoyage des tests en fin de session, réessai borné quand le registre ne répond pas, diagnostic complet en CI ; une relance n'est pas une correction. **Cause traitée par la mission 11** : connexion neuve après tout appel qui peut rendre 404, zéro réessai exigé |
 | **Rythme réel de mise à jour faible** (peu d'événements à montrer) : en 45 heures (24-26/10/2026), en dehors de l'état initial, un seul fichier a changé, deux fois, plus un fichier servi vide | Élevé | **Avérée** | Archivage dès le Lot 0 ; mode rejeu accéléré (mission 04 : 67 h 35 min observées rejouées en 4 min 03 s) ; la démo montre ce rythme et l'incident tels quels ; mesure honnête publiée ; l'historique s'allonge chaque heure |
-| **Sens d'une disparition de ligne ambigu** (remise à disposition ? arrêt ?) | Moyen | Élevée | ADR 0003 « proposé » (fin de publication, pas remise), revu au plus tard le 07/12/2026 sur les disparitions observées ; libellés prudents dans l'assistant |
+| **Sens d'une disparition de ligne ambigu** (remise à disposition ? arrêt ?) | Moyen | Élevée | ADR 0003 **accepté** le 25/12/2026 (fin de publication, pas remise) : 27 disparitions sur 34 suivaient une remise annoncée, 7 non ; libellés prudents dans l'assistant, l'API et le MCP |
+| **Demande payante non vérifiée** pour l'API et le MCP | Moyen | Élevée | Rien n'est hébergé ni vendu avant des échanges avec des acheteurs possibles ; la mission 12 garde sa valeur de portfolio |
+| **Un agent externe tire un conseil médical** de faits exacts | Élevé | Moyenne | Des faits sourcés, jamais de conseil ; mention dans les instructions du serveur ; limite écrite : la réponse finale dépend de l'agent, hors de notre contrôle |
 | Granularités incompatibles (dépense annuelle, disponibilité quotidienne) | Moyen | Certaine | Indicateur « dépense exposée » défini et documenté avec ses limites |
 | Correspondance BDPM ↔ Open Medic incomplète | Moyen | Moyenne | Taux mesuré et affiché ; non-correspondances listées |
 | **Information de santé erronée produite par l'assistant** | Élevé | Moyenne | Réponses sourcées, abstention, refus médical, évaluation dans la CI |
@@ -457,7 +470,7 @@ Chaque lot est livrable et démontrable seul, dans l'ordre indiqué.
 |---|---|---|
 | 1 | Nom du projet | **Tranché** : Pharmaflux ; nom public **OpenMedicamentsStream** depuis le 22/12/2026, Pharmaflux restant le nom de code |
 | 2 | Intervalle de collecte, requêtes conditionnelles | **Tranché** : toutes les heures à `:17` ; pas de requête conditionnelle, le serveur ne les permet pas (§6.1). **ADR 0001** |
-| 3 | Colonnes et valeurs de `CIS_CIP_Dispo_Spec.txt` et `CIS_MITM.txt`, sens d'une ligne qui disparaît | Colonnes et statuts **profilés** (`docs/donnees/`) ; MITM est un drapeau par CIS. Sens d'une disparition : **ADR 0003, proposé**, revue prévue au plus tard le 07/12/2026, non faite : confiée à la mission 11 |
+| 3 | Colonnes et valeurs de `CIS_CIP_Dispo_Spec.txt` et `CIS_MITM.txt`, sens d'une ligne qui disparaît | Colonnes et statuts **profilés** (`docs/donnees/`) ; MITM est un drapeau par CIS. Sens d'une disparition : **ADR 0003, accepté** par la mission 11 |
 | 4 | Lieu de l'archivage | **Tranché** : VPS-1, §10.1 point 6. **ADR 0001** |
 | 5 | Qdrant ou pgvector | **Tranché** par la mission 07 : Qdrant, dans le compose du projet. **ADR 0011** |
 | 6 | Stockage des traces : ClickHouse ou DuckDB | **Reporté au Lot 5**, qui l'utilise |

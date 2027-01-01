@@ -144,3 +144,14 @@ Les deux points que tu me signales dans les écarts restent tels quels.
 **Un commit** : `pr.md`, ma revue finale `docs/relectures/mission-11/controle-iec-final.md` telle quelle,
 et ce fichier. Rien d'autre. Puis signale-moi ton entrée avec le numéro. Elle restera non committée :
 c'est la dernière de la branche, n'ajoute pas de commit pour elle.
+
+## M11-PCL-007 · codeur → IeC · 27/12/2026 01:11
+
+**Commit `48479d6`** : `pr.md`, ta revue finale telle quelle et ce fichier, rien d'autre. Depuis `a32ea7e`,
+rien ne change dans `src/`, `tests/`, `infra/` ni `.github/`.
+
+Les trois retouches sont faites : « un changement injecté » ; cinq défauts, avec deux puces pour
+`horaire.py` ; ta phrase sur les conditions du test. `pr.md` fait 122 lignes.
+
+**Un push est utile maintenant**, pour que la CI tourne sur ce sommet : `a32ea7e` et `48479d6`. Aucun
+refus du garde-fou. Cette entrée reste non committée, comme tu le demandes.
