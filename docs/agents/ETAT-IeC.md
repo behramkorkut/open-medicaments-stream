@@ -4,7 +4,7 @@ Le point de reprise d'une session de l'ingénieur en chef. **Une session neuve l
 après `CLAUDE.md` et `docs/agents/processus.md`. L'IeC le tient à jour à chaque étape. beko le
 committe sur `main`.
 
-**Mis à jour le 01/01/2027, à l'écriture de l'ordre de la mission 12 (heure de Paris).**
+**Mis à jour le 01/01/2027 à 17:40 (heure de Paris), pour le passage à une session neuve de l'IeC.**
 
 ## Où on en est
 
@@ -23,12 +23,30 @@ suivantes. Le détail est dans `docs/rapports/mission-11/pr.md` et `docs/relectu
 
 ## La prochaine étape
 
-1. **beko** committe l'ordre et le PRD sur `main`, pousse, prépare la mission, puis ouvre la session du
-   codeur.
-2. **Le codeur** rend le §0 et l'écrit dans
-   `pharmaflux-codeur/docs/conversations/mission-12/conversation-Mission12-palier00.md`.
-3. **L'IeC** tranche dans l'addendum 1. À vérifier d'abord : la mémoire de la fiche, la révision du
-   protocole MCP que parlent les clients de beko, et les versions des dépendances.
+**Le §0 du codeur est attendu.** L'ordre et le PRD v1.3 sont poussés (`57763a6`), la branche
+`mission-12-api-et-mcp` est créée au même commit, et la session du codeur est ouverte depuis le 01/01
+vers 17:35. À 17:37, il n'avait encore rien écrit.
+
+1. **Le codeur** rend `docs/rapports/mission-12/points-a-trancher.md`, le commite, et le signale dans
+   `pharmaflux-codeur/docs/conversations/mission-12/conversation-Mission12-palier00.md`. Le signal est
+   un numéro, par exemple `M12-P00-001`.
+2. **L'IeC** lit le §0, refait les vérifications qui comptent, puis tranche dans l'**addendum 1**, en fin
+   d'ordre, sur `main`. beko le committe et le pousse. L'IeC transmet alors un numéro au codeur.
+3. **La CI de `57763a6`** (run 53166414550) tournait encore à 17:37 : lire son résultat. Seuls des
+   documents ont changé ; celle de `1292ba4` est verte.
+
+**Ce que l'addendum 1 doit trancher avec soin**
+- **La mémoire de la fiche** : 406 Mio par le gold, 136 à 157 Mio pour l'état d'un CIS par le silver
+  (mesures du §0 de la mission 11). Le seuil est de 512 Mo par processus.
+- **Une réponse d'un seul instant**, même si la chaîne écrit pendant la lecture.
+- **Le MCP** : il importe la couche de lecture, ou il appelle l'API. L'IeC n'a pas d'avis arrêté.
+- **Le protocole MCP et Node.js 20** : l'IeC n'a lu que des résumés de recherche, pas les pages
+  officielles. Le codeur doit citer la source, et l'IeC la vérifier.
+- **Les dépendances** : deux semaines d'âge au moins, groupes à part. Le VPS installe avec `--no-dev`,
+  ce qui n'écarte pas un groupe mis par défaut (`default-groups`).
+
+**Les refus connus du garde-fou, pour l'IeC** : `gh auth status`, `gh label list`, `git remote`, et une
+commande git après un `cd -`. beko vérifie lui-même son compte `gh`.
 
 Ne jamais faire de rebase de `main` : les documents citent des numéros de commits.
 
@@ -36,8 +54,8 @@ Ne jamais faire de rebase de `main` : les documents citent des numéros de commi
 
 | Rôle | Session | Dossier | Modèle |
 |---|---|---|---|
-| IeC | ouverte le 26/12 | `pharmaflux/` (`main`) | Claude Opus 5.6 |
-| Codeur m12 | session neuve, à ouvrir | `pharmaflux-codeur/` | Claude Opus 5.6 |
+| IeC | session neuve, à partir du 01/01/2027 | `pharmaflux/` (`main`) | Claude Opus 5.6 |
+| Codeur m12 | « Codeur - pharmaflux - Mission 12 API et MCP » (`ListAgents` donne l'adresse) | `pharmaflux-codeur/` | Claude Opus 5.6 |
 | Relecteur m12 | session neuve, après le palier 3 | `pharmaflux-relecteur/` | Claude Opus 5.5 |
 
 ## Les règles qui comptent maintenant
