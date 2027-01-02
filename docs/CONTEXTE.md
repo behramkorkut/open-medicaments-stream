@@ -227,7 +227,7 @@ Détail et chiffres : `docs/rapports/mission-00/points-a-trancher.md`.
 | Quoi | Où |
 |---|---|
 | Spécifications (PRD) | `01_Specifications/` |
-| Code | `src/pharmaflux/` : `cli.py`, `bronze.py` (lecture de l'archive), `tomlstrict.py` ; `collecte/` : `catalogue.py` (14 entrées), `page.py` (lecture de la page BDPM), `empreintes.py`, `telechargement.py`, `archive.py`, `manifeste.py`, `passage.py` (orchestration), `etat.py` ; `contrats/` : `modele.py`, `chargeur.py`, `verification.py`, `normalisation.py`, `profil.py`, `rendu.py`, `bdpm/*.toml` ; `evaluation/` : `questions.py`, `verification.py` ; `evenements/` : `snapshot.py`, `schema.py`, `comparaison.py`, `volume.py`, `bilan.py`, `rejeu.py` ; `bus/` : `enveloppe.py`, `client.py`, `registre.py`, `publication.py`, `verification.py`, `suivi.py`, `schemas/` ; `demo/` : `jeu.py`, `rejeu_accelere.py` ; `silver/` : `entrepot.py`, `schema.py`, `expressions.py`, `application.py`, `construction.py`, `consommation.py`, `etat.py`, `sql.py`, `comparaison.py`, `verification.py` ; `gold/` : `typage.py`, `qualite.py`, `vues.py`, `questions.py`, `rendu.py`, `sql.py` ; `index/` : `fragments.py`, `lexical.py`, `construction.py`, `changements.py`, `encodeur.py`, `modeles.py`, `qdrant.py`, `evaluation.py` ; `assistant/` : `chemin.py`, `regles.py`, `repere.py`, `sections.py`, `client.py`, `controle.py`, `budget.py`, `cache.py`, `notation.py`, `evaluation.py` ; `has/` (mission 09) : `perimetre.py`, `client.py`, `collecte.py`, `manifeste.py`, `extraction.py`, `verification.py`, `inspection.py` ; `index/pages_has.py` ; `demo/has.py` ; `chaine/` (mission 10) : `chemins.py`, `verrou.py`, `sante.py`, `etapes.py`, `journal.py`, `passage.py`, `remplissage.py`, `horaire.py`, `verification.py`, `formats.py`, `etat.py` |
+| Code | `src/pharmaflux/` : `cli.py`, `bronze.py` (lecture de l'archive), `tomlstrict.py` ; `collecte/` : `catalogue.py` (14 entrées), `page.py` (lecture de la page BDPM), `empreintes.py`, `telechargement.py`, `archive.py`, `manifeste.py`, `passage.py` (orchestration), `etat.py` ; `contrats/` : `modele.py`, `chargeur.py`, `verification.py`, `normalisation.py`, `profil.py`, `rendu.py`, `bdpm/*.toml` ; `evaluation/` : `questions.py`, `verification.py` ; `evenements/` : `snapshot.py`, `schema.py`, `comparaison.py`, `volume.py`, `bilan.py`, `rejeu.py` ; `bus/` : `enveloppe.py`, `client.py`, `registre.py`, `publication.py`, `verification.py`, `suivi.py`, `schemas/` ; `demo/` : `jeu.py`, `rejeu_accelere.py` ; `silver/` : `entrepot.py`, `schema.py`, `expressions.py`, `application.py`, `construction.py`, `consommation.py`, `etat.py`, `sql.py`, `comparaison.py`, `verification.py` ; `gold/` : `typage.py`, `qualite.py`, `vues.py`, `questions.py`, `rendu.py`, `sql.py` ; `index/` : `fragments.py`, `lexical.py`, `construction.py`, `changements.py`, `encodeur.py`, `modeles.py`, `qdrant.py`, `evaluation.py` ; `assistant/` : `chemin.py`, `regles.py`, `repere.py`, `sections.py`, `client.py`, `controle.py`, `budget.py`, `cache.py`, `notation.py`, `evaluation.py` ; `has/` (mission 09) : `perimetre.py`, `client.py`, `collecte.py`, `manifeste.py`, `extraction.py`, `verification.py`, `inspection.py` ; `index/pages_has.py` ; `demo/has.py` ; `chaine/` (mission 10) : `chemins.py`, `verrou.py`, `sante.py`, `etapes.py`, `journal.py`, `passage.py`, `remplissage.py`, `horaire.py`, `verification.py`, `formats.py`, `etat.py` ; `lecture/` (mission 12) : `releves.py`, `etat.py`, `rendu.py`, `modeles.py`, `curseur.py`, `medicament.py`, `changements.py`, `alternatives.py`, `recherche.py`, `fraicheur.py`, `lecteur.py` ; `memoire.py` (le résident en Mio) |
 | Tests et fixtures | `tests/`, `tests/fixtures/` |
 | Démo : jeu figé, Makefile, prérequis | `demo/` (archive et `README.md`), `Makefile`, `infra/demo/prerequis.sh` |
 | Planification de la collecte (systemd, rapatriement) | `infra/planification/` |
@@ -528,3 +528,33 @@ la demande. Aucun appel réseau vers les sources.
     effacerait ses conteneurs arrêtés, ses images et ses volumes inutilisés.
 - **Sur le Mac** : plus aucun conteneur ni tâche planifiée de Pharmaflux. La démo se relance à
   la demande, `make up` … `make down`.
+
+## La couche de lecture (mission 12)
+
+`src/pharmaflux/lecture/` : ce que l'API et le serveur MCP rendront, écrit une seule fois. Elle ne
+connaît ni HTTP ni MCP, n'écrit rien, et n'appelle aucun LLM.
+
+- **La porte** est `Lecteur` (`lecteur.py`) : `changements`, `medicament` (la fiche, aujourd'hui ou à
+  une date), `historique`, `alternatives`, `rechercher`, `fraicheur`. Une lecture à la fois ; au-delà
+  de dix secondes d'attente, un refus.
+- **Elle lit le silver** avec le code du gold, filtré sur le médicament : la même fiche que le gold
+  entier, pour moins de 200 Mio. Ni le bus ni l'index ne servent, sauf l'instant de l'index, demandé à
+  Qdrant par `fraicheur`.
+- **L'instant servi** (`releves.py`) est la fin du dernier **passage de collecte complet** : chaque
+  archive a son bilan, et le silver porte autant de versions ouvertes et fermées que le bilan en
+  annonce. Une date ne suffit pas : les lots d'un fichier portent tous le même instant.
+- **La fenêtre** d'un fichier va jusqu'au dernier relevé de son dernier contenu **retenu**. Une
+  lecture de plusieurs fichiers a pour fenêtre leur intersection ; hors d'elle, un refus la cite.
+- **Chaque ligne** renvoie à une source : le fichier, la date qu'il affichait, depuis quand la valeur
+  est observée. Les changements et l'historique rendent les chaînes du silver (ADR 0006), la fiche et
+  les alternatives les valeurs typées du gold (ADR 0010).
+- **Les pièges.**
+  - Un événement resté dans la file des échecs fige l'instant servi, et l'avertissement le dit.
+  - Une archive confirmée après coup reçoit ses événements à son ancien instant : elle n'arrête que la
+    fenêtre de son fichier, sinon l'instant déjà servi aux autres reculerait.
+  - La clé d'une présentation est son CIP13 : un filtre par CIS relit les événements des deux côtés,
+    sinon une présentation qui change de médicament passerait pour supprimée.
+  - Un passage partiel lancé à la main (un seul fichier) n'étend que la fenêtre de ce fichier.
+  - Les tables s'ouvrent avant la lecture des bilans et du manifeste : ne pas inverser.
+  - `observee_depuis` repart du retour d'une valeur : voir le recul de la source dans
+    `docs/donnees/README.md`.

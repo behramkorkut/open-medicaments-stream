@@ -37,7 +37,7 @@ from typing import TYPE_CHECKING, Annotated, Any, TextIO
 import httpx
 import typer
 
-from pharmaflux import bronze
+from pharmaflux import bronze, memoire
 from pharmaflux.assistant.client import EFFORT_DEFAUT, ClientLLM
 from pharmaflux.bus import enveloppe as env
 from pharmaflux.bus import publication, suivi, verification
@@ -2108,11 +2108,7 @@ def _resident_max(qui: int | None = None) -> int:
     En Mio (2²⁰ octets), comme le journal de la chaîne et le plafond ``MemoryMax=512M`` : la
     mission 10 l'écrivait en Mo décimaux, qui se lisaient à tort contre un seuil en Mio.
     """
-    import resource
-
-    octets = 1 if sys.platform == "darwin" else 1024  # ru_maxrss : octets sur macOS, Kio sous Linux
-    qui = resource.RUSAGE_SELF if qui is None else qui
-    return resource.getrusage(qui).ru_maxrss * octets // (1 << 20)
+    return memoire.maximum_mio(qui)
 
 
 def _memoire_des_deux_processus() -> str:
