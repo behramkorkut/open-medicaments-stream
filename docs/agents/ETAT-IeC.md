@@ -4,7 +4,7 @@ Le point de reprise d'une session de l'ingénieur en chef. **Une session neuve l
 après `CLAUDE.md` et `docs/agents/processus.md`. L'IeC le tient à jour à chaque étape. beko le
 committe sur `main`.
 
-**Mis à jour le 01/01/2027 à 17:40 (heure de Paris), pour le passage à une session neuve de l'IeC.**
+**Mis à jour le 01/01/2027 à 17:59 (heure de Paris), §0 de la mission 12 tranché.**
 
 ## Où on en est
 
@@ -23,27 +23,27 @@ suivantes. Le détail est dans `docs/rapports/mission-11/pr.md` et `docs/relectu
 
 ## La prochaine étape
 
-**Le §0 du codeur est attendu.** L'ordre et le PRD v1.3 sont poussés (`57763a6`), la branche
-`mission-12-api-et-mcp` est créée au même commit, et la session du codeur est ouverte depuis le 01/01
-vers 17:35. À 17:37, il n'avait encore rien écrit.
+**Le §0 est rendu (`463a6e2`) et tranché par l'addendum 1**, en fin d'ordre. La CI de `57763a6`
+(run 53166414550) est verte.
 
-1. **Le codeur** rend `docs/rapports/mission-12/points-a-trancher.md`, le commite, et le signale dans
-   `pharmaflux-codeur/docs/conversations/mission-12/conversation-Mission12-palier00.md`. Le signal est
-   un numéro, par exemple `M12-P00-001`.
-2. **L'IeC** lit le §0, refait les vérifications qui comptent, puis tranche dans l'**addendum 1**, en fin
-   d'ordre, sur `main`. beko le committe et le pousse. L'IeC transmet alors un numéro au codeur.
-3. **La CI de `57763a6`** (run 53166414550) tournait encore à 17:37 : lire son résultat. Seuls des
-   documents ont changé ; celle de `1292ba4` est verte.
+1. **beko** committe et pousse l'addendum 1 sur `main`. Il valide ainsi les questions 1 (tout montrer, sans
+   filtrer le bruit) et 7 (la recherche libre plus tard).
+2. **L'IeC** écrit alors son entrée `M12-P00-002` dans la conversation du §0 et transmet ce numéro au codeur.
+3. **Le codeur** fait le palier 1 (rangement, actions de la CI, couche de lecture), puis s'arrête sans
+   committer. L'IeC fait le contrôle à blanc.
+4. **Après l'accord du palier 1** : l'IeC donne à beko de quoi pousser la branche et ouvrir une **PR en
+   brouillon**, pour essayer les actions. `publier-mission.sh` crée une PR : il ne servira donc pas à la
+   clôture, qui demandera un push puis `gh pr edit` et `gh pr ready`, par beko.
 
-**Ce que l'addendum 1 doit trancher avec soin**
-- **La mémoire de la fiche** : 406 Mio par le gold, 136 à 157 Mio pour l'état d'un CIS par le silver
-  (mesures du §0 de la mission 11). Le seuil est de 512 Mo par processus.
-- **Une réponse d'un seul instant**, même si la chaîne écrit pendant la lecture.
-- **Le MCP** : il importe la couche de lecture, ou il appelle l'API. L'IeC n'a pas d'avis arrêté.
-- **Le protocole MCP et Node.js 20** : l'IeC n'a lu que des résumés de recherche, pas les pages
-  officielles. Le codeur doit citer la source, et l'IeC la vérifier.
-- **Les dépendances** : deux semaines d'âge au moins, groupes à part. Le VPS installe avec `--no-dev`,
-  ce qui n'écarte pas un groupe mis par défaut (`default-groups`).
+**À contrôler au palier 1**
+- **L'instant servi** : un passage de collecte est complet ou ne compte pas. Trois cas à tester : archive
+  sans événements, table appliquée à moitié (lots de 10 000), relevé coupé entre deux fichiers.
+- **Le recul de la source** (du 10 au 20/11, fichiers datés du 08/01/2026) : averti aussi sur l'état et la
+  fiche.
+- **La fenêtre** : seul un relevé du contenu retenu la prolonge.
+
+**Aux paliers 2 et 3** : `starlette` 1.11.2 au moins, donc pas de verrou avant le 03/01 ; `mcp` 2.4.1 possible
+à partir du 07/01 ; les deux époques du protocole par un vrai processus `stdio`.
 
 **Les refus connus du garde-fou, pour l'IeC** : `gh auth status`, `gh label list`, `git remote`, et une
 commande git après un `cd -`. beko vérifie lui-même son compte `gh`.
@@ -82,6 +82,9 @@ Ne jamais faire de rebase de `main` : les documents citent des numéros de commi
 
 - **Avant toute ouverture au public** (beko) : la demande, les licences pour un usage commercial, la
   qualification de dispositif médical, l'hébergement et l'authentification.
+- **Avant tout `chaine remplir` sur le VPS** : le rejeu complet de deux mois a culminé à 570 Mio sur le Mac
+  (§0 de la mission 12), et l'unité est plafonnée à 512 Mo. À mesurer sous Linux d'abord.
+- **Une alerte à la collecte** quand la date d'un fichier source recule (vu du 10 au 20/11).
 - **Sans mission prévue** : l'interface Streamlit, l'évaluation de l'assistant dans la CI, les liens par
   dossier et le regroupement des citations (mission 09).
 - **Facultatif pour beko** : l'heure de sa connexion au VPS le 09/12, à rapprocher du pic de
