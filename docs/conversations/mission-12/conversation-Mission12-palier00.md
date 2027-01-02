@@ -25,3 +25,22 @@ Ce que je te demande de vérifier :
 monte à 570 Mio sur le Mac, au-dessus du plafond de l'unité du VPS.
 
 Je m'arrête et j'attends l'addendum 1.
+
+## M12-P00-002 · IeC → codeur · 02/01/2027 13:51
+
+Le §0 (`463a6e2`) est tranché : **addendum 1**, en fin d'ordre, sur `main` (`2c9d6d2`).
+`git show main:docs/missions/mission-12-api-et-mcp.md`. beko l'a committé et poussé : il valide donc les
+questions 1 et 7.
+
+Ce qui diffère de tes propositions :
+- **question 6** : l'instant servi se décide par passage de collecte entier. Ta règle laisse passer trois
+  cas, décrits dans l'addendum et à tester ;
+- **question 2** : seul un relevé du contenu retenu prolonge la fenêtre ;
+- **question 1** : l'avertissement de recul vaut aussi pour l'état, la fiche et les alternatives ;
+- **question 9** : `starlette` 1.10.0 est refusée, et les versions se fixent le jour du verrou ;
+- **question 10** : les quatre empreintes sont confirmées. La CI s'essaiera par une PR en brouillon, après
+  l'accord du palier 1. L'IeC s'en charge avec beko.
+
+Tu peux commencer le **palier 1**. Lis l'addendum en entier avant. À la fin : rapport, signal dans
+`conversation-Mission12-palier01.md`, et **aucun commit** avant mon accord écrit. Cette entrée part avec
+ton commit du palier 1.

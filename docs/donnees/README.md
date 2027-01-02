@@ -104,6 +104,43 @@ pourquoi les contrats ne portent pas de tolérance.
    dates de fin sont postérieures au 24/10/2026 (jusqu'au 27/10/2028), et
    le texte est une balise `<a …>` complète vers `ansm.sante.fr`.
 
+## Le recul de la source, du 10 au 20 novembre 2026
+
+Mesuré le 01/01/2027 sur la copie de l'archive (du 24/10 au 24/12/2026), pour la mission 12.
+
+**Ce qui s'est passé.** Le 10/11/2026 à 16:17 UTC, sept fichiers sur onze ont changé ensemble, et la
+page de téléchargement les a affichés datés du **08/01/2026**, après les avoir datés du 03/11/2026.
+Le 20/11 à 10:17 UTC, les sept sont revenus, à l'octet près, à leur version du 03/11, affichée datée
+du 20/11. La source n'a rien annoncé que nous ayons lu. La cause nous est inconnue.
+
+| fichier | lignes le 03/11 | du 10 au 20/11 | changements à l'aller, autant au retour |
+|---|---|---|---|
+| `CIS_bdpm.txt` | 15 845 | 15 799 | 2 016 |
+| `CIS_COMPO_bdpm.txt` | 32 297 | 32 449 | 2 063 |
+| `CIS_GENER_bdpm.txt` | 10 745 | 10 614 | 3 044 |
+| `CIS_CPD_bdpm.txt` | 28 513 | 27 856 | 2 467 |
+| `CIS_HAS_SMR_bdpm.txt` | 15 595 | 15 061 | 538 |
+| `CIS_HAS_ASMR_bdpm.txt` | 10 146 | 9 748 | 402 |
+| `HAS_LiensPageCT_bdpm.txt` | 10 510 | 10 223 | 287 |
+| **ensemble** | | | **10 817** |
+
+**Ce que la plateforme en a fait.**
+- Cinq des sept fichiers perdaient plus de 1 % de leurs lignes : le garde-fou de volume les a mis en
+  attente, puis un relevé inchangé les a confirmés une heure après (ADR 0006). Les spécialités et les
+  compositions, qui en perdaient moins, sont passées tout de suite.
+- Les 21 634 événements de l'aller et du retour sont **34 % des changements de ces deux mois**. Ils
+  disent vrai : la source a servi cela. Le calcul n'a pas changé.
+- Pendant dix jours, l'état mêlait des spécialités de janvier et des présentations du jour : les
+  quatre autres fichiers n'ont pas reculé.
+
+**Ce qu'il faut en retenir.**
+- Un changement de la source n'est pas toujours une nouvelle. Depuis la mission 12, la couche de
+  lecture avertit tant qu'un fichier est plus ancien que celui déjà vu.
+- « Observée depuis » repart du retour : une valeur connue depuis octobre, absente du 10 au 20/11, se
+  lit « depuis le 20/11 ». L'historique montre les trois périodes.
+- Un second bruit, plus gros : le 03/11, 15 544 des 15 547 lignes du SMR ont été réécrites sans autre
+  différence que la ponctuation de fin du libellé. Cela fait 31 088 événements, soit 49 %.
+
 ## Liens entre fichiers
 
 Mesurés par le profil (section « Liens ») sur la dernière archive de

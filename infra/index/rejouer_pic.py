@@ -23,22 +23,18 @@ from __future__ import annotations
 
 import argparse
 import json
-import resource
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+
+from pharmaflux.memoire import maximum_mio
 
 ICI = Path(__file__).resolve().parent
 LONGUEURS = ICI / "pic-0912-longueurs.json"
 JEU = ICI.parent.parent / "demo" / "archive"
 # Des fichiers de texte en français du jeu, lus dans cet ordre pour fournir les mots.
 SOURCES = ("CIS_InfoImportantes.txt", "CIS_COMPO_bdpm.txt", "CIS_bdpm.txt")
-OCTETS = 1 if sys.platform == "darwin" else 1024  # ru_maxrss : octets sur macOS, Kio sous Linux
-
-
-def maximum_mio() -> int:
-    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * OCTETS // (1 << 20)
 
 
 def mots_du_jeu(jeu: Path) -> list[str]:

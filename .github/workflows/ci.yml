@@ -24,12 +24,13 @@ jobs:
     # 51593400718, et la limite de 10 a coupé le job pendant le contrôle du garde-fou.
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Installer uv (avec cache)
-        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
+          prune-cache: true # la v10 ne le fait plus par défaut : le cache garde sa taille
 
       - name: Installer les dépendances (verrouillées)
         run: uv sync --frozen
@@ -85,12 +86,13 @@ jobs:
     # le test du changement injecté rattrape chaque bascule de jour depuis le 27/10.
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Installer uv (avec cache)
-        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
+          prune-cache: true # la v10 ne le fait plus par défaut : le cache garde sa taille
 
       - name: Installer les dépendances (verrouillées)
         run: uv sync --frozen
@@ -159,7 +161,7 @@ jobs:
       # Le vrai modèle, en cache d'un run à l'autre : la clé est l'empreinte de son TOML (révision
       # et sha256 de chaque fichier), donc un épinglage qui change invalide le cache.
       - name: Cache du modèle épinglé
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/pharmaflux-modeles
           key: modele-${{ hashFiles('src/pharmaflux/index/modeles/e5-small-int8.toml') }}
@@ -248,7 +250,7 @@ jobs:
 
       - name: Déposer le diagnostic
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: diagnostic-courtier
           path: diagnostic/

@@ -1024,3 +1024,19 @@ installé par beko le 15/11. Le premier passage horaire part à 19:17 UTC.
 - **Rien ne change dans le calcul.** La cause reste inconnue : le runner n'est pas le VPS, et un pic
   rare a pu passer entre les mailles. La mesure ajoutée au palier 2 le situera s'il revient.
 - **Le détail** : `docs/rapports/mission-11/conclusion-pic.md`.
+
+**Mission 12, le §0 et le palier 1 : la couche de lecture** (01-02/01/2027).
+
+- **Une couche, `src/pharmaflux/lecture/`**, que l'API et le serveur MCP partageront : les changements,
+  la fiche (aujourd'hui ou à une date), l'historique, les alternatives, la recherche, la fraîcheur.
+- **Elle lit le silver avec le code du gold**, filtré sur un médicament. Sur les 35 du test, la fiche
+  est égale à celle du gold entier. Quatorze lectures dans un seul processus : 221 Mio au plus.
+- **L'instant servi se prouve par un compte**, pas par une date : un passage de collecte est servi quand
+  le silver porte toutes les versions que ses bilans annoncent. Trois cas d'une règle par dates, trouvés
+  par l'IeC, sont devenus les premiers tests.
+- **83 % des changements de deux mois ne disent rien de neuf** : une ponctuation dans les avis, et un
+  recul de la source du 10 au 20/11, raconté dans `docs/donnees/README.md`. Rien n'est caché : des
+  comptes, des rapprochements et des avertissements le rendent lisible.
+- **Le rangement** : la conversion du résident en Mio écrite une fois (`memoire.py`), les genres de
+  passage aussi, et quatre actions de la CI en Node.js 24.
+- **Le détail** : `docs/rapports/mission-12/points-a-trancher.md` et `palier-1.md`.

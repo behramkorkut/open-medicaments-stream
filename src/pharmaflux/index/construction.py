@@ -35,6 +35,7 @@ from pharmaflux.index import lexical
 from pharmaflux.index.encodeur import Encodeur, Vecteurs
 from pharmaflux.index.fragments import FORMAT
 from pharmaflux.index.qdrant import LOT_PARCOURS, Point, Qdrant, filtre_egal
+from pharmaflux.memoire import OCTETS_PAR_MIO, maximum_mio
 
 LOT = 256  # fragments encodés et écrits à la fois
 JOURNAL_TOUS = LOT * 8  # fragments entre deux lignes de journal (2 048)
@@ -441,18 +442,6 @@ def citer(charge_: dict[str, Any]) -> str:
 LOT_CIS = 256  # CIS lus à la fois par la mise à jour (leurs points existants, leurs fragments)
 LOT_TEXTES = LOT  # textes encodés à la fois, puis gardés au cache (mise à jour)
 LOT_POINTS = LOT  # points écrits, ou retirés, par requête (mise à jour)
-OCTETS_PAR_MIO = 1 << 20
-
-
-def maximum_mio() -> int:
-    """Le résident maximal de ce processus depuis son départ (``ru_maxrss``), en Mio.
-
-    Il ne décroît jamais : la première ligne d'avancée où il saute situe un pic (mission 11, B).
-    """
-    import resource
-
-    octets = 1 if sys.platform == "darwin" else 1024  # ru_maxrss : octets sur macOS, Kio sous Linux
-    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * octets // OCTETS_PAR_MIO
 
 
 def resident_courant_mio() -> int:
@@ -460,10 +449,7 @@ def resident_courant_mio() -> int:
     try:
         pages = int(Path("/proc/self/statm").read_text(encoding="ascii").split()[1])
     except (OSError, IndexError, ValueError):
-        import resource  # macOS : pas de /proc ; ru_maxrss y est en octets
-
-        octets = 1 if sys.platform == "darwin" else 1024
-        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * octets // OCTETS_PAR_MIO
+        return maximum_mio()  # macOS : pas de /proc
     return pages * os.sysconf("SC_PAGE_SIZE") // OCTETS_PAR_MIO
 
 

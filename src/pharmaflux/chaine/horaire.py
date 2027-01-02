@@ -29,9 +29,7 @@ from pharmaflux.chaine.remplissage import MODELE_PAR_DEFAUT
 from pharmaflux.chaine.sante import COURTIER, QDRANT, REGISTRE
 from pharmaflux.collecte import manifeste
 
-GENRE = "passage"
-# Le genre qui bâtit le dérivé : le tout premier passage horaire compte ses archives depuis lui.
-GENRE_REMPLISSAGE = "remplissage"
+GENRE = journal.GENRE_PASSAGE
 # Le délai d'un appel à Qdrant pendant la conclusion : les signaux y sont ignorés, et systemd
 # tue l'unité 90 s après SIGTERM (mission 11, C). Sans réponse, le champ vaut « inconnu ».
 DELAI_CONCLUSION_S = 5.0
@@ -122,7 +120,7 @@ def _lignes_precedentes(passages: Path) -> tuple[int | None, str | None]:
     """
     lignes, depart = None, None
     for ancien in journal.lire(passages):
-        if ancien.get("genre") == GENRE_REMPLISSAGE:
+        if ancien.get("genre") == journal.GENRE_REMPLISSAGE:
             depart = ancien.get("debut", depart)
         if ancien.get("genre") == GENRE and isinstance(ancien.get("manifeste"), dict):
             lignes = ancien["manifeste"].get("lignes", lignes)

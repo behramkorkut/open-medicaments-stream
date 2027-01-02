@@ -22,13 +22,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, BinaryIO
 
+from pharmaflux import memoire
+
 LIGNES_GARDEES = 12  # la fin de la sortie d'erreur, dans le journal des passages
 LARGEUR_GARDEE = 300  # une ligne plus longue est coupée dans le journal, pas dans la sortie
 DELAI_ARRET_S = 30.0  # laissé à une étape pour finir quand la chaîne est interrompue
 DELAI_RELAIS_S = 5.0  # laissé aux sorties d'une étape finie pour se vider
 # Un « Mo » de la chaîne est un Mio (2²⁰ octets), l'unité de « MemoryMax=512M » : un pic se
 # compare ainsi au plafond sans conversion.
-OCTETS_PAR_MO = 1 << 20
+OCTETS_PAR_MO = memoire.OCTETS_PAR_MIO
 # Ce qui arrête un passage : l'arrêt de l'unité, Ctrl-C, la session ssh qui tombe.
 SIGNAUX = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 
@@ -172,8 +174,7 @@ def _relayer(source: BinaryIO, cible: BinaryIO, gardees: deque[str]) -> None:
 
 
 def _resident_mo(usage: Any) -> int:
-    # ru_maxrss : en octets sur macOS, en Ko sous Linux.
-    return int(usage.ru_maxrss) * (1 if sys.platform == "darwin" else 1024) // OCTETS_PAR_MO
+    return memoire.en_mio(usage.ru_maxrss)
 
 
 def ignorer_les_signaux() -> None:

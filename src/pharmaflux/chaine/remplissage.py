@@ -15,12 +15,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from pharmaflux.chaine import formats
+from pharmaflux.chaine import formats, journal
 from pharmaflux.chaine.chemins import Chemins
 from pharmaflux.chaine.etapes import Etape
 from pharmaflux.chaine.sante import COURTIER, QDRANT, REGISTRE
 
-GENRE = "remplissage"
+GENRE = journal.GENRE_REMPLISSAGE
 MODELE_PAR_DEFAUT = "e5-small-int8"  # celui de l'index (ADR 0011)
 ENCODEUR_DE_TEST = "test"  # sans fichier à vérifier : la CI, sur le jeu de démo
 

@@ -12,8 +12,9 @@ est un échec.
    disposition ». Il est fabriqué, et ne vit que dans ce test : jamais dans ``demo/`` (PRD §7.3).
 3. **Un passage** de ``chaine passer``, avec l'encodeur de test.
 4. **Les vérifications** : l'événement, le silver, l'index (et ``index verifier``), ce que
-   l'assistant fournirait au LLM (``preparer``, sans aucun appel), et le délai, **affiché**
-   mais jamais comparé à un seuil : un runner ne dit rien du VPS.
+   l'assistant fournirait au LLM (``preparer``, sans aucun appel), ce que rend la couche de
+   lecture (mission 12), et le délai, **affiché** mais jamais comparé à un seuil : un runner ne
+   dit rien du VPS.
 
 Aucun réseau : la collecte passe par ``httpx.MockTransport``, les services sont locaux.
 """
@@ -169,6 +170,39 @@ def _verifier_ce_que_l_assistant_fournirait(qdrant: Any, monkeypatch: pytest.Mon
     assert not any("Rupture de stock" in b for b in dispo), dispo
 
 
+def _verifier_ce_que_rend_la_lecture(racine: Path, sortie: Path, entrepot: Path) -> None:
+    """La couche de lecture (mission 12) rend le changement : la ligne retirée, la ligne ajoutée,
+    rapprochées, chacune avec sa source, et l'historique qui en garde les deux.
+
+    Le passage injecté n'a relevé qu'un fichier : la lecture se limite à lui, une lecture de tous
+    les fichiers s'arrêtant au dernier relevé commun.
+    """
+    from pharmaflux.lecture.etat import Emplacements
+    from pharmaflux.lecture.lecteur import Lecteur
+
+    lecteur = Lecteur(Emplacements(racine, sortie, entrepot), sonde_index=lambda: None)
+    filtre = {"entites": ["bdpm.disponibilite"]}
+    depuis = lecteur.historique(CIS, **filtre).fenetre.debut
+    lu = lecteur.changements(depuis, cis=[CIS], **filtre)
+    retiree, ajoutee = lu.donnees.changements
+    assert (retiree.type.value, ajoutee.type.value) == ("supprimee", "creee")
+    assert retiree.avant is not None and ajoutee.apres is not None
+    assert (retiree.avant["code_statut"], ajoutee.apres["code_statut"]) == ("1", "4")
+    assert ajoutee.apres["libelle_statut"] == "Remise à disposition"
+    assert retiree.rapprochement is not None and retiree.rapprochement.id == ajoutee.id
+    assert retiree.medicament_encore_signale is True
+    assert {retiree.source_avant, ajoutee.source_apres} == {s.numero for s in lu.sources} - {
+        m.source for m in lu.donnees.medicaments
+    }
+    assert [m.denomination for m in lu.donnees.medicaments] == ["LARIAM 250 mg, comprimé sécable"]
+    assert lu.fenetre.fin >= ajoutee.instant > lecteur.medicament(CIS).fenetre.fin
+    versions = lecteur.historique(CIS, **filtre).donnees.versions
+    assert sorted((v.valeurs["code_statut"], v.fin) for v in versions) == [
+        ("1", ajoutee.instant),
+        ("4", None),
+    ]
+
+
 @pytest.mark.chaine
 def test_un_changement_injecte_traverse_la_chaine_jusqu_a_l_index(
     derive: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -236,7 +270,10 @@ def test_un_changement_injecte_traverse_la_chaine_jusqu_a_l_index(
     )  # fmt: skip
     assert verifie.returncode == 0, verifie.stdout[-3000:] + verifie.stderr[-3000:]
 
-    # 4e. Le délai, de l'arrivée de l'archive au manifeste à la fin de l'étape index : affiché.
+    # 4e. La couche de lecture, sur le silver que le bus a nourri.
+    _verifier_ce_que_rend_la_lecture(racine, chemins.evenements, chemins.lakehouse)
+
+    # 4f. Le délai, de l'arrivée de l'archive au manifeste à la fin de l'étape index : affiché.
     etat_json = _pharmaflux(
         "chaine", "etat", "--racine", str(racine), "--derive", str(derive),
         "--modele", "test", "--format", "json",

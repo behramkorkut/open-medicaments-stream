@@ -9,12 +9,13 @@ dérivé sans l'écrire, et chaque verdict compte.
 
 from __future__ import annotations
 
+from pharmaflux.chaine import journal
 from pharmaflux.chaine.chemins import Chemins
 from pharmaflux.chaine.etapes import Etape, Resultat
 from pharmaflux.chaine.remplissage import MODELE_PAR_DEFAUT
 from pharmaflux.chaine.sante import COURTIER, QDRANT
 
-GENRE = "verification"
+GENRE = journal.GENRE_VERIFICATION
 
 
 def plan(chemins: Chemins, modele: str = MODELE_PAR_DEFAUT) -> list[Etape]:

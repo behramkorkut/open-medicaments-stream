@@ -13,6 +13,11 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+# Le champ « genre » d'une ligne du journal : chaque module de la chaîne nomme le sien d'ici.
+GENRE_PASSAGE = "passage"  # le passage horaire
+GENRE_REMPLISSAGE = "remplissage"  # il bâtit le dérivé : le premier passage compte depuis lui
+GENRE_VERIFICATION = "verification"
+
 
 def ajouter(chemin: Path, passage: dict[str, Any]) -> None:
     """Ajoute une ligne, en une seule écriture : une ligne est entière ou absente."""
