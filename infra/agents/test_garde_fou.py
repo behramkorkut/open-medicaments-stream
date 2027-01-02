@@ -560,6 +560,7 @@ class GardeFou(unittest.TestCase):
             "gh pr list --state merged",
             "gh run list --branch main --limit 5",
             "gh run view 40881334581 --log-failed",
+            "gh run watch 40881334581 --interval 60 --exit-status",
             "gh run download 40881334581 -n diagnostic-courtier -D /tmp/diag",
             "gh release list -R qdrant/qdrant --limit 15",
             "gh release view v4.3.0 -R actions/cache --json publishedAt",
@@ -583,7 +584,12 @@ class GardeFou(unittest.TestCase):
         ):
             with self.subTest(commande=commande):
                 self.assertFalse(self.bash(self.principal, commande))
-        for commande in ("gh run list", "gh release list -R a/b", "git ls-remote origin"):
+        for commande in (
+            "gh run list",
+            "gh run watch 1",
+            "gh release list -R a/b",
+            "git ls-remote origin",
+        ):
             with self.subTest(commande=commande):
                 self.assertFalse(self.bash(self.codeur, commande))
                 self.assertFalse(self.bash(self.relecteur, commande))

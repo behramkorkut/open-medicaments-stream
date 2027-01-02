@@ -991,7 +991,7 @@ def verifier_bash(
                 and mots[1:3]
                 and (
                     (mots[1] == "pr" and mots[2] in ("view", "checks", "list", "diff"))
-                    or (mots[1] == "run" and mots[2] in ("list", "view", "download"))
+                    or (mots[1] == "run" and mots[2] in ("list", "view", "watch", "download"))
                     or (mots[1] == "release" and mots[2] in ("list", "view"))
                 )
             ):

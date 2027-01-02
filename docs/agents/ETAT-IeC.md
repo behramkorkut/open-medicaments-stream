@@ -4,7 +4,7 @@ Le point de reprise d'une session de l'ingénieur en chef. **Une session neuve l
 après `CLAUDE.md` et `docs/agents/processus.md`. L'IeC le tient à jour à chaque étape. beko le
 committe sur `main`.
 
-**Mis à jour le 01/01/2027 à 17:59 (heure de Paris), §0 de la mission 12 tranché.**
+**Mis à jour le 02/01/2027 au soir (heure de Paris), CI du palier 1 de la mission 12 verte.**
 
 ## Où on en est
 
@@ -23,30 +23,31 @@ suivantes. Le détail est dans `docs/rapports/mission-11/pr.md` et `docs/relectu
 
 ## La prochaine étape
 
-**Le §0 est rendu (`463a6e2`) et tranché par l'addendum 1**, en fin d'ordre. La CI de `57763a6`
-(run 53166414550) est verte.
+**Le palier 1 est committé (`ffc361e`) et accepté**, après deux retouches. Le contrôle est dans
+`docs/relectures/mission-12/controle-palier-1.md`, sur la branche. L'addendum 1 est sur `main` (`2c9d6d2`).
 
-1. **beko** committe et pousse l'addendum 1 sur `main`. Il valide ainsi les questions 1 (tout montrer, sans
-   filtrer le bruit) et 7 (la recherche libre plus tard).
-2. **L'IeC** écrit alors son entrée `M12-P00-002` dans la conversation du §0 et transmet ce numéro au codeur.
-3. **Le codeur** fait le palier 1 (rangement, actions de la CI, couche de lecture), puis s'arrête sans
-   committer. L'IeC fait le contrôle à blanc.
-4. **Après l'accord du palier 1** : l'IeC donne à beko de quoi pousser la branche et ouvrir une **PR en
-   brouillon**, pour essayer les actions. `publier-mission.sh` crée une PR : il ne servira donc pas à la
-   clôture, qui demandera un push puis `gh pr edit` et `gh pr ready`, par beko.
+1. **Fait** : la branche est poussée et la **PR 13 est ouverte en brouillon**, à ne pas fusionner avant la fin.
+2. **Fait** : sa CI est verte (run 53352326294, `ffc361e`) : 1 135 tests passés dans `verifier`, et le test
+   `chaine` passé sur les vrais services dans `integration`. Cette CI n'a pas essayé `upload-artifact`,
+   qui ne sert qu'en cas d'échec, ni `rejeu-pic.yml`.
+3. **Le codeur** prépare le palier 2 (l'API). Il écrit le `pyproject.toml` prévu et la commande du verrou dans
+   `conversation-Mission12-palier02.md`, et attend. L'IeC les vérifie, puis les donne à beko, pas avant le 03/01.
+4. **À la clôture**, `publier-mission.sh` ne servira pas, parce qu'il crée une PR : un push, puis
+   `gh pr edit` (titre et `pr.md`) et `gh pr ready`, par beko.
 
-**À contrôler au palier 1**
-- **L'instant servi** : un passage de collecte est complet ou ne compte pas. Trois cas à tester : archive
-  sans événements, table appliquée à moitié (lots de 10 000), relevé coupé entre deux fichiers.
-- **Le recul de la source** (du 10 au 20/11, fichiers datés du 08/01/2026) : averti aussi sur l'état et la
-  fiche.
-- **La fenêtre** : seul un relevé du contenu retenu la prolonge.
+**À contrôler au palier 2** : `sqlalchemy` et `pydantic` déclarés sans qu'une version bouge ; la sonde de
+Qdrant, tenue sous le verrou de lecture ; `Sec-Fetch-Site` ; l'attente bornée. **Au palier 3** : ce que fait le
+MCP quand une réponse dépasse encore `caracteres_max`.
 
 **Aux paliers 2 et 3** : `starlette` 1.11.2 au moins, donc pas de verrou avant le 03/01 ; `mcp` 2.4.1 possible
 à partir du 07/01 ; les deux époques du protocole par un vrai processus `stdio`.
 
 **Les refus connus du garde-fou, pour l'IeC** : `gh auth status`, `gh label list`, `git remote`, et une
-commande git après un `cd -`. beko vérifie lui-même son compte `gh`.
+commande git après un `cd -`. `gh run watch` est permis à l'IeC depuis le 02/01/2027.
+
+**Le compte `gh` de beko** : le compte actif du Mac peut être son compte professionnel. Dans un onglet réservé
+à Pharmaflux, `export GH_TOKEN="$(gh auth token --user behramkorkut)"`, puis `gh api user --jq .login` doit
+répondre `behramkorkut`. Ne pas proposer `gh auth switch`, qui change le compte pour tous ses projets.
 
 Ne jamais faire de rebase de `main` : les documents citent des numéros de commits.
 
